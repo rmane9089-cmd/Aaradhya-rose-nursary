@@ -78,9 +78,14 @@ function ProductPage() {
     .map((s) => getProduct(s))
     .filter(Boolean)
     .slice(0, 8) as typeof products;
+  const addProduct = () => addToCart(product.slug, qty, size, pot);
+  const buyProduct = () => {
+    addProduct();
+    void navigate({ to: "/checkout" });
+  };
 
   return (
-    <div>
+    <div className="pb-24 lg:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <Breadcrumbs
           trail={[
@@ -90,7 +95,7 @@ function ProductPage() {
           ]}
         />
         <div className="mt-6 grid gap-10 lg:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <div className="overflow-hidden rounded-3xl border border-border bg-card">
               <img
                 src={gallery[active]}
@@ -115,7 +120,7 @@ function ProductPage() {
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <h1 className="font-display text-3xl text-leaf-deep">{product.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <Stars rating={product.rating} />{" "}
@@ -139,8 +144,8 @@ function ProductPage() {
             </div>
             {product.wholesale ? (
               <p className="mt-2 text-sm text-muted-foreground">
-                Wholesale price guide {inr(product.wholesalePrice)} · confirm through WhatsApp enquiry
-                (MOQ {product.moq})
+                Wholesale price guide {inr(product.wholesalePrice)} · confirm through WhatsApp
+                enquiry (MOQ {product.moq})
               </p>
             ) : null}
             <p
@@ -217,7 +222,7 @@ function ProductPage() {
               <button
                 type="button"
                 disabled={!product.inStock}
-                onClick={() => addToCart(product.slug, qty, size, pot)}
+                onClick={addProduct}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-leaf-deep disabled:opacity-50"
               >
                 <ShoppingCart size={16} /> Add to Cart
@@ -225,10 +230,7 @@ function ProductPage() {
               <button
                 type="button"
                 disabled={!product.inStock}
-                onClick={() => {
-                  addToCart(product.slug, qty, size, pot);
-                  void navigate({ to: "/checkout" });
-                }}
+                onClick={buyProduct}
                 className="rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground disabled:opacity-50"
               >
                 Buy Now
@@ -236,7 +238,8 @@ function ProductPage() {
               <button
                 type="button"
                 onClick={() => toggleWishlist(product.slug)}
-                aria-label="Add to wishlist"
+                aria-label={inWishlist(product.slug) ? "Remove from wishlist" : "Add to wishlist"}
+                aria-pressed={inWishlist(product.slug)}
                 className="grid h-11 w-11 place-items-center rounded-full border border-border hover:bg-secondary"
               >
                 <Heart
@@ -281,11 +284,13 @@ function ProductPage() {
                   onChange={(e) => setPin(e.target.value)}
                   placeholder="Enter PIN code"
                   maxLength={6}
-                  className="h-11 flex-1 rounded-xl border border-border bg-background px-3 text-sm"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground"
+                  className="shrink-0 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground"
                 >
                   Check
                 </button>
@@ -384,6 +389,31 @@ function ProductPage() {
       {recentItems.length > 1 ? (
         <ProductCarousel title="Recently Viewed" items={recentItems} />
       ) : null}
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-2.5 shadow-[0_-8px_30px_rgba(20,61,38,0.12)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <div className="mr-auto min-w-0">
+            <p className="text-[11px] text-muted-foreground">Total</p>
+            <p className="font-semibold leading-tight text-primary">{inr(price * qty)}</p>
+          </div>
+          <button
+            type="button"
+            disabled={!product.inStock}
+            onClick={addProduct}
+            className="inline-flex h-12 items-center justify-center gap-1.5 rounded-full border border-primary px-4 text-sm font-semibold text-primary disabled:opacity-50"
+          >
+            <ShoppingCart size={16} /> Add
+          </button>
+          <button
+            type="button"
+            disabled={!product.inStock}
+            onClick={buyProduct}
+            className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+          >
+            Buy Now
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

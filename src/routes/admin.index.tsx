@@ -110,6 +110,9 @@ type AdminData = {
 };
 
 export const Route = createFileRoute("/admin/")({
+  head: () => ({
+    meta: [{ title: "Administration" }, { name: "robots", content: "noindex,nofollow" }],
+  }),
   loader: async () => {
     const session = await getB2bSession();
     if (!session || session.actorType !== "admin") throw redirect({ to: "/admin/login" });

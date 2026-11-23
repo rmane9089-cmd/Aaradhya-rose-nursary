@@ -1,9 +1,16 @@
 import mysql from "mysql2/promise";
+import { readFile } from "node:fs/promises";
 
 const databaseUrl = new URL(process.env.DATABASE_URL || "");
 const database = databaseUrl.pathname.replace(/^\//, "");
 const password = process.env.MYSQL_ADMIN_PASSWORD;
-if (!database || !password) throw new Error("DATABASE_URL and MYSQL_ADMIN_PASSWORD are required.");
+if (!database || !password)
+  throw new Error(
+    "DATABASE_URL and a temporary MYSQL_ADMIN_PASSWORD are required for schema upgrades.",
+  );
+const ca = process.env.DATABASE_SSL_CA
+  ? await readFile(process.env.DATABASE_SSL_CA, "utf8")
+  : undefined;
 
 const connection = await mysql.createConnection({
   host: process.env.MYSQL_ADMIN_HOST || databaseUrl.hostname || "127.0.0.1",
@@ -11,9 +18,14 @@ const connection = await mysql.createConnection({
   user: process.env.MYSQL_ADMIN_USER || "root",
   password,
   database,
+  ssl:
+    process.env.DATABASE_SSL === "true"
+      ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) }
+      : undefined,
 });
 
 const columns = [
+  ["customer_documents", "content", "MEDIUMBLOB NULL"],
   ["product_categories", "description", "TEXT NULL"],
   ["product_categories", "image", "MEDIUMTEXT NULL"],
   ["product_categories", "sort_order", "INT NOT NULL DEFAULT 0"],
@@ -62,7 +74,7 @@ try {
     CONSTRAINT fk_offer_products_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
   await connection.query(`CREATE TABLE IF NOT EXISTS retail_orders (
-    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NOT NULL,
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NULL,
     order_number VARCHAR(80) NOT NULL,
     status ENUM('payment_pending','placed','confirmed','packed','shipped','delivered','cancelled') NOT NULL DEFAULT 'placed',
     payment_method ENUM('upi','cod') NOT NULL,
@@ -79,6 +91,7 @@ try {
     KEY idx_retail_order_customer (customer_id), KEY idx_retail_order_status (status,created_at),
     CONSTRAINT fk_retail_order_customer FOREIGN KEY (customer_id) REFERENCES retail_customers(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  await connection.query("ALTER TABLE retail_orders MODIFY customer_id BIGINT UNSIGNED NULL");
   await connection.query(`CREATE TABLE IF NOT EXISTS retail_order_items (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, order_id BIGINT UNSIGNED NOT NULL,
     product_id BIGINT UNSIGNED NOT NULL, product_name VARCHAR(190) NOT NULL,
@@ -90,7 +103,7 @@ try {
     CONSTRAINT fk_retail_item_order FOREIGN KEY (order_id) REFERENCES retail_orders(id) ON DELETE CASCADE,
     CONSTRAINT fk_retail_item_product FOREIGN KEY (product_id) REFERENCES products(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
-  console.log("Catalogue, category, offer and retail order schema upgrade complete.");
+  console.log("Catalogue, private document and retail order schema upgrade complete.");
 } finally {
   await connection.end();
 }

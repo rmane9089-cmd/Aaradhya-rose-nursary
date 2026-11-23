@@ -3,6 +3,11 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "./db";
 import {
+  clearSuccessfulLogin,
+  enforceRequestRateLimit,
+  recordLoginAttempt,
+} from "./login-rate-limit";
+import {
   createSession,
   getSession,
   hashPassword,
@@ -22,13 +27,21 @@ type RetailSessionUser = {
 };
 
 async function retailOrderSchemaReady() {
-  const row = await db
-    .prepare(
-      `SELECT count(*) count FROM information_schema.tables
-       WHERE table_schema=DATABASE() AND table_name IN ('retail_orders','retail_order_items')`,
-    )
-    .get<{ count: number }>();
-  return Number(row?.count || 0) === 2;
+  const [tables, customerColumn] = await Promise.all([
+    db
+      .prepare(
+        `SELECT count(*) count FROM information_schema.tables
+         WHERE table_schema=DATABASE() AND table_name IN ('retail_orders','retail_order_items')`,
+      )
+      .get<{ count: number }>(),
+    db
+      .prepare(
+        `SELECT IS_NULLABLE nullable FROM information_schema.columns
+         WHERE table_schema=DATABASE() AND table_name='retail_orders' AND column_name='customer_id'`,
+      )
+      .get<{ nullable: "YES" | "NO" }>(),
+  ]);
+  return Number(tables?.count || 0) === 2 && customerColumn?.nullable === "YES";
 }
 
 const credentialsSchema = z.object({
@@ -57,6 +70,12 @@ export const registerRetailCustomer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const email = data.email.toLowerCase();
+    await enforceRequestRateLimit("retail-register", email, {
+      source: 10,
+      subject: 5,
+      combination: 3,
+      windowMinutes: 60,
+    });
     const duplicate = await db
       .prepare("SELECT id FROM retail_customers WHERE lower(email)=? OR mobile=?")
       .get(email, data.mobile);
@@ -81,20 +100,7 @@ export const loginRetailCustomer = createServerFn({ method: "POST" })
   .validator(credentialsSchema)
   .handler(async ({ data }) => {
     const identifier = data.identifier.toLowerCase();
-    await db
-      .prepare(
-        "DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)",
-      )
-      .run();
-    const attemptKey = `retail:${identifier}`;
-    const recent = (await db
-      .prepare(
-        "SELECT count(*) count FROM login_attempts WHERE identifier=? AND attempted_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)",
-      )
-      .get(attemptKey)) as { count: number };
-    if (recent.count >= 8)
-      throw new Error("Too many login attempts. Please try again in 15 minutes.");
-    await db.prepare("INSERT INTO login_attempts(identifier) VALUES (?)").run(attemptKey);
+    const attemptKeys = await recordLoginAttempt("retail", identifier);
 
     const customer = (await db
       .prepare(
@@ -112,7 +118,7 @@ export const loginRetailCustomer = createServerFn({ method: "POST" })
         "UPDATE retail_customers SET last_login_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?",
       )
       .run(customer.id);
-    await db.prepare("DELETE FROM login_attempts WHERE identifier=?").run(attemptKey);
+    await clearSuccessfulLogin(attemptKeys);
     await createSession("retail", customer.id, data.remember);
     return { ok: true };
   });
@@ -149,10 +155,109 @@ export const getRetailAccount = createServerFn({ method: "GET" }).handler(async 
   return { user, orders, items };
 });
 
+export const updateRetailProfile = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      fullName: z.string().trim().min(2).max(120),
+      mobile: z
+        .string()
+        .trim()
+        .regex(/^[6-9][0-9]{9}$/, "Enter a valid 10-digit mobile number."),
+      email: z.string().trim().email().max(190),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const customer = await requireRetailCustomer();
+    const email = data.email.toLowerCase();
+    const duplicate = await db
+      .prepare(
+        "SELECT id FROM retail_customers WHERE id<>? AND (lower(email)=? OR mobile=?) LIMIT 1",
+      )
+      .get(customer.id, email, data.mobile);
+    if (duplicate) throw new Error("That email address or mobile number is already in use.");
+    await db
+      .prepare(
+        `UPDATE retail_customers SET full_name=?,mobile=?,email=?,updated_at=CURRENT_TIMESTAMP
+         WHERE id=?`,
+      )
+      .run(data.fullName, data.mobile, email, customer.id);
+    return { ok: true };
+  });
+
+export const changeRetailPassword = createServerFn({ method: "POST" })
+  .validator(
+    z
+      .object({
+        currentPassword: z.string().min(1).max(128),
+        password: z.string().min(8).max(128),
+        confirmPassword: z.string().max(128),
+      })
+      .refine((value) => value.password === value.confirmPassword, {
+        path: ["confirmPassword"],
+        message: "Passwords do not match.",
+      }),
+  )
+  .handler(async ({ data }) => {
+    const customer = await requireRetailCustomer();
+    const row = await db
+      .prepare("SELECT password_hash FROM retail_customers WHERE id=?")
+      .get<{ password_hash: string }>(customer.id);
+    if (!row || !verifyPassword(data.currentPassword, row.password_hash))
+      throw new Error("Your current password is incorrect.");
+    if (data.currentPassword === data.password)
+      throw new Error("Choose a new password that is different from your current password.");
+    await db
+      .prepare(
+        "UPDATE retail_customers SET password_hash=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+      )
+      .run(hashPassword(data.password), customer.id);
+    await db
+      .prepare("DELETE FROM sessions WHERE actor_type='retail' AND actor_id=?")
+      .run(customer.id);
+    await logout();
+    return { ok: true };
+  });
+
 export const getCheckoutConfiguration = createServerFn({ method: "GET" }).handler(async () => ({
   upiAvailable: Boolean(process.env["UPI_ID"]?.trim()),
   orderSchemaReady: await retailOrderSchemaReady(),
 }));
+
+export const trackRetailOrder = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      orderNumber: z.string().trim().toUpperCase().min(6).max(80),
+      mobile: z
+        .string()
+        .trim()
+        .regex(/^[6-9][0-9]{9}$/),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await enforceRequestRateLimit("track-order", data.orderNumber, {
+      source: 30,
+      subject: 10,
+      combination: 6,
+      windowMinutes: 15,
+    });
+    if (!(await retailOrderSchemaReady()))
+      throw new Error("Order tracking is being configured. Please contact the nursery.");
+    const order = await db
+      .prepare(
+        `SELECT order_number,status,payment_status,shipping_method,grand_total,created_at,updated_at
+         FROM retail_orders WHERE order_number=? AND mobile=? LIMIT 1`,
+      )
+      .get<{
+        order_number: string;
+        status: string;
+        payment_status: string;
+        shipping_method: string;
+        grand_total: number;
+        created_at: string;
+        updated_at: string;
+      }>(data.orderNumber, data.mobile);
+    return order ?? null;
+  });
 
 const orderSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -208,7 +313,13 @@ const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100)
 export const createRetailOrder = createServerFn({ method: "POST" })
   .validator(orderSchema)
   .handler(async ({ data }) => {
-    const customer = await requireRetailCustomer();
+    const session = await getSession();
+    const customerId = session?.actorType === "retail" ? session.actorId : null;
+    await enforceRequestRateLimit(
+      "retail-order",
+      customerId === null ? `${data.email}:${data.mobile}` : `customer:${customerId}`,
+      { source: 15, subject: 5, combination: 4, windowMinutes: 60 },
+    );
     if (!(await retailOrderSchemaReady()))
       throw new Error(
         "Ordering is being configured. Please contact the nursery or try again shortly.",
@@ -216,6 +327,18 @@ export const createRetailOrder = createServerFn({ method: "POST" })
     const upiId = process.env["UPI_ID"]?.trim();
     if (data.paymentMethod === "upi" && !upiId)
       throw new Error("UPI is temporarily unavailable. Please choose Cash on Delivery.");
+
+    if (customerId === null) {
+      const recentGuestOrders = await db
+        .prepare(
+          `SELECT count(*) count FROM retail_orders
+           WHERE (mobile=? OR lower(email)=?)
+           AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR)`,
+        )
+        .get<{ count: number }>(data.mobile, data.email.toLowerCase());
+      if (Number(recentGuestOrders?.count || 0) >= 3)
+        throw new Error("Too many recent orders for these details. Please contact the nursery.");
+    }
 
     return db.transaction(async () => {
       const uniqueSlugs = [...new Set(data.lines.map((line) => line.slug))];
@@ -316,7 +439,7 @@ export const createRetailOrder = createServerFn({ method: "POST" })
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         )
         .run(
-          customer.id,
+          customerId,
           orderNumber,
           status,
           data.paymentMethod,

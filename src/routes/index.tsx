@@ -5,18 +5,20 @@ import {
   Compass,
   Home as HomeIcon,
   Moon,
+  PackageCheck,
   PawPrint,
+  ShieldCheck,
   Sprout,
   Sun,
+  Truck,
   Wind,
 } from "lucide-react";
 import { HeroSlider } from "@/components/site/HeroSlider";
 import { CategoryStrip } from "@/components/site/CategoryStrip";
 import { ProductCarousel } from "@/components/site/ProductCarousel";
-import nurseryAboutSection from "@/assets/nursery-about-section.png";
+import nurseryAboutSection from "@/assets/nursery-about-section.webp";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { AppLink } from "@/components/site/AppLink";
-import { Stars } from "@/components/site/Stars";
 import {
   Carousel,
   CarouselContent,
@@ -31,7 +33,7 @@ import {
   images,
   products,
   requirementShortcuts,
-  testimonials,
+  servicePromises,
 } from "@/data/catalog";
 
 export const Route = createFileRoute("/")({
@@ -76,6 +78,35 @@ function Home() {
     return () => window.clearInterval(timer);
   }, [reviewsApi, reviewsPaused]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducedMotion || !("IntersectionObserver" in window)) {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return;
+    }
+
+    root.classList.add("motion-ready");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+    );
+
+    elements.forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      root.classList.remove("motion-ready");
+    };
+  }, []);
+
   return (
     <>
       <HeroSlider />
@@ -95,7 +126,10 @@ function Home() {
         items={byCategory("outdoor-plants").slice(0, 4)}
       />
 
-      <section className="mx-auto grid max-w-7xl gap-5 px-4 py-10 sm:px-6 md:grid-cols-2 lg:px-8">
+      <section
+        data-reveal
+        className="mx-auto grid max-w-7xl gap-5 px-4 py-10 sm:px-6 md:grid-cols-2 lg:px-8"
+      >
         {[
           {
             title: "Shop for Home & Garden",
@@ -115,9 +149,11 @@ function Home() {
             icon: Building2,
             img: images.heroWholesale,
           },
-        ].map((c) => (
+        ].map((c, index) => (
           <article
             key={c.title}
+            data-reveal="scale"
+            data-reveal-delay={String(index + 1)}
             className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-soft transition-shadow hover:shadow-lift"
           >
             <div className="min-w-0">
@@ -143,7 +179,7 @@ function Home() {
         ))}
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section data-reveal="scale" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid overflow-hidden rounded-2xl bg-leaf-deep text-primary-foreground md:grid-cols-[1.05fr_0.95fr]">
           <img
             src={nurseryAboutSection}
@@ -172,17 +208,71 @@ function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <SectionHeading
+          title="From Our Nursery to Your Door"
+          subtitle="A careful journey designed around healthy plants"
+          align="center"
+        />
+        <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <span
+            aria-hidden="true"
+            className="absolute left-[12.5%] right-[12.5%] top-8 hidden h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent lg:block"
+          />
+          {[
+            {
+              icon: Sprout,
+              title: "Nursery grown",
+              text: "Plants are raised and acclimatised by our nursery team.",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Health checked",
+              text: "Each plant is inspected before it is cleared for dispatch.",
+            },
+            {
+              icon: PackageCheck,
+              title: "Packed with care",
+              text: "Roots, soil and foliage are secured for the journey.",
+            },
+            {
+              icon: Truck,
+              title: "Delivered safely",
+              text: "Your order travels in plant-friendly protective packaging.",
+            },
+          ].map((step, index) => (
+            <li
+              key={step.title}
+              data-reveal="scale"
+              data-reveal-delay={String(index + 1)}
+              className="relative rounded-2xl border border-border bg-card p-5 text-center shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
+            >
+              <span className="relative z-10 mx-auto grid h-16 w-16 place-items-center rounded-full border-4 border-background bg-secondary text-primary shadow-soft">
+                <step.icon size={26} strokeWidth={1.7} />
+              </span>
+              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Step {index + 1}
+              </p>
+              <h3 className="mt-1 font-display text-xl text-leaf-deep">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <SectionHeading
           title="Shop by Plant Requirement"
           subtitle="Find plants that fit your space and routine"
           align="center"
         />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {requirementShortcuts.map((r) => (
+          {requirementShortcuts.map((r, index) => (
             <AppLink
               key={r.slug}
               to={`/category/${r.slug}`}
+              data-reveal
+              data-reveal-delay={String((index % 4) + 1)}
               className="flex items-center gap-3 border-b border-border px-2 py-4 transition-colors hover:text-primary sm:px-4"
             >
               <RequirementIcon name={r.icon} />
@@ -193,7 +283,7 @@ function Home() {
       </section>
 
       {primaryOffer ? (
-        <section className="relative my-10 overflow-hidden">
+        <section data-reveal="scale" className="relative my-10 overflow-hidden">
           <img
             src={images.bannerSeasonal}
             alt="Seasonal nursery collection"
@@ -218,7 +308,7 @@ function Home() {
         </section>
       ) : null}
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <SectionHeading
           title="Corporate & Bulk Planting"
           subtitle="Green solutions for businesses and institutions"
@@ -251,11 +341,11 @@ function Home() {
         </div>
       </section>
 
-      <section className="bg-secondary/60 py-12">
+      <section data-reveal className="bg-secondary/60 py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="What Our Customers Say"
-            subtitle="A few experiences shared by gardeners"
+            title="What You Can Expect"
+            subtitle="How we prepare and support nursery orders"
             align="center"
           />
           <Carousel
@@ -268,23 +358,19 @@ function Home() {
             className="px-1 pt-2 sm:px-10"
           >
             <CarouselContent>
-              {testimonials.map((t) => (
-                <CarouselItem key={t.name} className="md:basis-1/2 lg:basis-1/3">
-                  <figure className="h-full rounded-2xl bg-card p-5 shadow-soft sm:p-6">
+              {servicePromises.map((promise) => (
+                <CarouselItem key={promise.title} className="md:basis-1/2 lg:basis-1/3">
+                  <article className="h-full rounded-2xl bg-card p-5 shadow-soft sm:p-6">
                     <div className="flex items-center gap-3">
                       <span className="grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground">
-                        {t.name.charAt(0)}
+                        <ShieldCheck size={20} aria-hidden="true" />
                       </span>
                       <div>
-                        <figcaption className="text-sm font-semibold">{t.name}</figcaption>
-                        <p className="text-xs text-muted-foreground">{t.city}</p>
+                        <h3 className="text-sm font-semibold">{promise.title}</h3>
                       </div>
                     </div>
-                    <Stars rating={t.rating} />
-                    <blockquote className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {t.text}
-                    </blockquote>
-                  </figure>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{promise.text}</p>
+                  </article>
                 </CarouselItem>
               ))}
             </CarouselContent>
@@ -294,17 +380,19 @@ function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <SectionHeading
           title="From the Garden Journal"
           subtitle="Care guides and growing tips"
           viewAllTo="/blogs"
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {blogs.map((b) => (
+          {blogs.map((b, index) => (
             <AppLink
               key={b.slug}
               to={`/blogs/${b.slug}`}
+              data-reveal="scale"
+              data-reveal-delay={String(index + 1)}
               className="group overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all hover:-translate-y-1 hover:shadow-lift"
             >
               <img
@@ -325,7 +413,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="bg-leaf-deep py-14 text-primary-foreground">
+      <section data-reveal className="bg-leaf-deep py-14 text-primary-foreground">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-end md:justify-between lg:px-8">
           <div className="max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">

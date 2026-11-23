@@ -1,10 +1,16 @@
-import { useState } from "react";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
 import { getProduct } from "@/data/catalog";
 import { inr, useStore } from "@/lib/store";
-import { getRetailAccount, logoutRetailCustomer } from "@/server/retail-actions";
+import {
+  changeRetailPassword,
+  getRetailAccount,
+  logoutRetailCustomer,
+  updateRetailProfile,
+} from "@/server/retail-actions";
 
 export const Route = createFileRoute("/account")({
   loader: async () => {
@@ -46,11 +52,56 @@ function AccountPage() {
   const { wishlist, recent } = useStore();
   const account = Route.useLoaderData();
   const orders = account.orders as Array<Record<string, unknown>>;
+  const latestAddress = orders[0];
   const navigate = useNavigate();
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
 
   const signOut = async () => {
     await logoutRetailCustomer();
     await navigate({ to: "/login", search: { redirect: "/account" } });
+  };
+
+  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    try {
+      setSaving(true);
+      await updateRetailProfile({
+        data: {
+          fullName: String(form.get("fullName") || ""),
+          mobile: String(form.get("mobile") || ""),
+          email: String(form.get("email") || ""),
+        },
+      });
+      toast.success("Profile updated.");
+      await router.invalidate();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update your profile.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const savePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    try {
+      setSaving(true);
+      await changeRetailPassword({
+        data: {
+          currentPassword: String(form.get("currentPassword") || ""),
+          password: String(form.get("password") || ""),
+          confirmPassword: String(form.get("confirmPassword") || ""),
+        },
+      });
+      toast.success("Password changed. Please sign in again.");
+      await navigate({ to: "/login", search: { redirect: "/account" } });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not change your password.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -120,28 +171,62 @@ function AccountPage() {
               ))}
             </ul>
           ) : null}
-          {tab === "Profile" || tab === "Addresses" || tab === "Change Password" ? (
-            <form onSubmit={(e) => e.preventDefault()} className="mt-4 grid gap-4 sm:grid-cols-2">
-              {(tab === "Change Password"
-                ? ["Current password", "New password", "Confirm new password"]
-                : tab === "Addresses"
-                  ? ["Address line", "City", "State", "PIN code"]
-                  : ["Full name", "Mobile number", "Email address", "GSTIN (optional)"]
-              ).map((f) => (
-                <label key={f} className="text-sm">
-                  {f}
-                  <input
-                    type={f.toLowerCase().includes("password") ? "password" : "text"}
-                    className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-                  />
-                </label>
-              ))}
-              <button
-                type="submit"
-                className="w-fit rounded-full bg-primary px-6 py-2.5 text-sm text-primary-foreground"
-              >
-                Save changes
-              </button>
+          {tab === "Profile" ? (
+            <form onSubmit={saveProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
+              <AccountField
+                name="fullName"
+                label="Full name"
+                defaultValue={String(account.user.full_name)}
+              />
+              <AccountField
+                name="mobile"
+                label="Mobile number"
+                defaultValue={String(account.user.mobile)}
+                pattern="[6-9][0-9]{9}"
+                inputMode="numeric"
+              />
+              <AccountField
+                name="email"
+                label="Email address"
+                defaultValue={String(account.user.email)}
+                type="email"
+              />
+              <SaveButton saving={saving} />
+            </form>
+          ) : null}
+          {tab === "Addresses" ? (
+            <div className="mt-4 rounded-xl border border-border p-5 text-sm">
+              {latestAddress ? (
+                <>
+                  <p className="font-medium">Most recent delivery address</p>
+                  <p className="mt-2 leading-6 text-muted-foreground">
+                    {String(latestAddress["billing_address"])}
+                    <br />
+                    {String(latestAddress["city"])}, {String(latestAddress["state"])}{" "}
+                    {String(latestAddress["pin_code"])}
+                  </p>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    You can confirm or change this address during checkout.
+                  </p>
+                </>
+              ) : (
+                <p className="text-muted-foreground">
+                  No delivery address yet. Your address will appear here after your first order.
+                </p>
+              )}
+            </div>
+          ) : null}
+          {tab === "Change Password" ? (
+            <form onSubmit={savePassword} className="mt-4 grid gap-4 sm:grid-cols-2">
+              <AccountField name="currentPassword" label="Current password" type="password" />
+              <AccountField name="password" label="New password" type="password" minLength={8} />
+              <AccountField
+                name="confirmPassword"
+                label="Confirm new password"
+                type="password"
+                minLength={8}
+              />
+              <SaveButton saving={saving} />
             </form>
           ) : null}
           {tab === "Wishlist" || tab === "Recently Viewed" ? (
@@ -171,5 +256,53 @@ function AccountPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+function AccountField({
+  name,
+  label,
+  defaultValue,
+  type = "text",
+  pattern,
+  inputMode,
+  minLength,
+  className = "",
+}: {
+  name: string;
+  label: string;
+  defaultValue?: string;
+  type?: string;
+  pattern?: string;
+  inputMode?: "numeric";
+  minLength?: number;
+  className?: string;
+}) {
+  return (
+    <label className={`text-sm ${className}`}>
+      {label}
+      <input
+        name={name}
+        type={type}
+        defaultValue={defaultValue}
+        pattern={pattern}
+        inputMode={inputMode}
+        minLength={minLength}
+        required
+        className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
+      />
+    </label>
+  );
+}
+
+function SaveButton({ saving }: { saving: boolean }) {
+  return (
+    <button
+      type="submit"
+      disabled={saving}
+      className="w-fit self-end rounded-full bg-primary px-6 py-2.5 text-sm text-primary-foreground disabled:opacity-60"
+    >
+      {saving ? "Saving..." : "Save changes"}
+    </button>
   );
 }

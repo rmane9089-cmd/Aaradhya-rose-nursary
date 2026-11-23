@@ -1,10 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
-import { extname, join } from "node:path";
+import { basename, join } from "node:path";
 import { db } from "./db";
 import { ensureQuotationPdf } from "./quotation-pdf";
+import {
+  clearSuccessfulLogin,
+  enforceRequestRateLimit,
+  recordLoginAttempt,
+} from "./login-rate-limit";
+import { getPublicAppUrl } from "./runtime-config";
 import {
   createSession,
   getSession,
@@ -14,6 +20,9 @@ import {
   requireCustomer,
   verifyPassword,
 } from "./auth";
+
+const MAX_DOCUMENT_BYTES = 700 * 1024;
+const acceptedDocumentTypes = ["application/pdf", "image/jpeg", "image/png"] as const;
 
 const registrationSchema = z
   .object({
@@ -45,12 +54,8 @@ const registrationSchema = z
             "identity_proof",
           ]),
           name: z.string().min(1).max(180),
-          type: z.enum(["application/pdf", "image/jpeg", "image/png"]),
-          size: z
-            .number()
-            .int()
-            .positive()
-            .max(5 * 1024 * 1024),
+          type: z.enum(acceptedDocumentTypes),
+          size: z.number().int().positive().max(MAX_DOCUMENT_BYTES),
           data: z.string().min(1),
         }),
       )
@@ -60,6 +65,19 @@ const registrationSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+
+function decodeDocument(data: string, mimeType: (typeof acceptedDocumentTypes)[number]) {
+  const match = /^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(data);
+  if (!match || match[1] !== mimeType) throw new Error("Invalid document upload.");
+  const buffer = Buffer.from(match[2]!, "base64");
+  const validSignature =
+    (mimeType === "application/pdf" && buffer.subarray(0, 5).toString("ascii") === "%PDF-") ||
+    (mimeType === "image/jpeg" && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) ||
+    (mimeType === "image/png" &&
+      buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])));
+  if (!validSignature) throw new Error("Document contents do not match the selected file type.");
+  return buffer;
+}
 
 type CustomerSessionRow = {
   id: number;
@@ -78,70 +96,68 @@ type CustomerSessionRow = {
 export const registerB2b = createServerFn({ method: "POST" })
   .validator(registrationSchema)
   .handler(async ({ data }) => {
+    await enforceRequestRateLimit("b2b-register", data.email, {
+      source: 5,
+      subject: 3,
+      combination: 2,
+      windowMinutes: 60,
+    });
     const duplicate = await db
       .prepare("SELECT id FROM b2b_customers WHERE lower(email)=? OR mobile=?")
       .get(data.email, data.mobile);
     if (duplicate) throw new Error("An account with this email or mobile already exists.");
 
-    const result = await db
-      .prepare(
-        `INSERT INTO b2b_customers(
+    await db.transaction(async () => {
+      const result = await db
+        .prepare(
+          `INSERT INTO b2b_customers(
         full_name,mobile,whatsapp,email,password_hash,business_name,business_type,gst_number,pan_number,
         years_in_business,expected_monthly_purchase,product_interests,business_address,city,state,pin_code,delivery_address
       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      )
-      .run(
-        data.fullName,
-        data.mobile,
-        data.whatsapp,
-        data.email,
-        hashPassword(data.password),
-        data.businessName,
-        data.businessType,
-        data.gstNumber.toUpperCase(),
-        data.panNumber.toUpperCase(),
-        data.yearsInBusiness,
-        data.expectedMonthlyPurchase,
-        data.productInterests,
-        data.businessAddress,
-        data.city,
-        data.state,
-        data.pinCode,
-        data.deliveryAddress,
+        )
+        .run(
+          data.fullName,
+          data.mobile,
+          data.whatsapp,
+          data.email,
+          hashPassword(data.password),
+          data.businessName,
+          data.businessType,
+          data.gstNumber.toUpperCase(),
+          data.panNumber.toUpperCase(),
+          data.yearsInBusiness,
+          data.expectedMonthlyPurchase,
+          data.productInterests,
+          data.businessAddress,
+          data.city,
+          data.state,
+          data.pinCode,
+          data.deliveryAddress,
+        );
+      const customerId = Number(result.lastInsertRowid);
+      const insertDocument = db.prepare(
+        "INSERT INTO customer_documents(customer_id,kind,original_name,stored_name,mime_type,size,content) VALUES (?,?,?,?,?,?,?)",
       );
-    const customerId = Number(result.lastInsertRowid);
-    const uploadDir = join(process.cwd(), ".data", "documents", String(customerId));
-    mkdirSync(uploadDir, { recursive: true });
-    const insertDocument = db.prepare(
-      "INSERT INTO customer_documents(customer_id,kind,original_name,stored_name,mime_type,size) VALUES (?,?,?,?,?,?)",
-    );
-    for (const document of data.documents) {
-      const extension =
-        document.type === "application/pdf"
-          ? ".pdf"
-          : document.type === "image/png"
-            ? ".png"
-            : ".jpg";
-      const storedName = `${document.kind}-${randomBytes(16).toString("hex")}${extension}`;
-      const payload = document.data.replace(/^data:[^;]+;base64,/, "");
-      const buffer = Buffer.from(payload, "base64");
-      if (buffer.length !== document.size || extname(storedName) !== extension)
-        throw new Error("Invalid document upload.");
-      writeFileSync(join(uploadDir, storedName), buffer, { mode: 0o600 });
-      await insertDocument.run(
-        customerId,
-        document.kind,
-        document.name,
-        storedName,
-        document.type,
-        buffer.length,
-      );
-    }
-    await db
-      .prepare(
-        "INSERT INTO notifications(type,message,entity_type,entity_id) VALUES ('registration',?,'customer',?)",
-      )
-      .run(`New B2B registration from ${data.businessName}`, customerId);
+      for (const document of data.documents) {
+        const buffer = decodeDocument(document.data, document.type);
+        if (buffer.length !== document.size || buffer.length > MAX_DOCUMENT_BYTES)
+          throw new Error("Invalid document upload.");
+        await insertDocument.run(
+          customerId,
+          document.kind,
+          basename(document.name),
+          `${document.kind}-${randomBytes(16).toString("hex")}`,
+          document.type,
+          buffer.length,
+          buffer,
+        );
+      }
+      await db
+        .prepare(
+          "INSERT INTO notifications(type,message,entity_type,entity_id) VALUES ('registration',?,'customer',?)",
+        )
+        .run(`New B2B registration from ${data.businessName}`, customerId);
+    })();
     return { ok: true };
   });
 
@@ -155,21 +171,7 @@ const loginSchema = z.object({
 export const loginB2b = createServerFn({ method: "POST" })
   .validator(loginSchema)
   .handler(async ({ data }) => {
-    await db
-      .prepare(
-        "DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)",
-      )
-      .run();
-    const recent = (await db
-      .prepare(
-        "SELECT count(*) count FROM login_attempts WHERE identifier=? AND attempted_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)",
-      )
-      .get(data.identifier.toLowerCase())) as { count: number };
-    if (recent.count >= 8)
-      throw new Error("Too many login attempts. Please try again in 15 minutes.");
-    await db
-      .prepare("INSERT INTO login_attempts(identifier) VALUES (?)")
-      .run(data.identifier.toLowerCase());
+    const attemptKeys = await recordLoginAttempt(data.actor, data.identifier);
 
     if (data.actor === "admin") {
       const admin = (await db
@@ -177,6 +179,7 @@ export const loginB2b = createServerFn({ method: "POST" })
         .get(data.identifier)) as { id: number; password_hash: string } | undefined;
       if (!admin || !verifyPassword(data.password, admin.password_hash))
         throw new Error("Invalid credentials.");
+      await clearSuccessfulLogin(attemptKeys);
       await createSession("admin", admin.id, data.remember);
       return { ok: true, status: "approved" };
     }
@@ -195,6 +198,7 @@ export const loginB2b = createServerFn({ method: "POST" })
       throw new Error("Your B2B registration was not approved. Please contact our support team.");
     if (customer.status === "suspended")
       throw new Error("Your B2B account is suspended. Please contact support.");
+    await clearSuccessfulLogin(attemptKeys);
     await createSession("customer", customer.id, data.remember);
     return { ok: true, status: customer.status };
   });
@@ -239,6 +243,16 @@ export const changeB2bPassword = createServerFn({ method: "POST" })
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .validator(z.object({ identifier: z.string().trim().min(3).max(150) }))
   .handler(async ({ data }) => {
+    await enforceRequestRateLimit("b2b-password-reset", data.identifier, {
+      source: 8,
+      subject: 5,
+      combination: 3,
+      windowMinutes: 60,
+    });
+    const webhook = process.env["PASSWORD_RESET_WEBHOOK_URL"]?.trim();
+    const webhookSecret = process.env["PASSWORD_RESET_WEBHOOK_SECRET"]?.trim();
+    if (process.env["NODE_ENV"] === "production" && (!webhook || !webhookSecret))
+      throw new Error("Password reset is temporarily unavailable. Please contact support.");
     const customer = (await db
       .prepare(
         "SELECT id,email,full_name FROM b2b_customers WHERE lower(email)=lower(?) OR mobile=?",
@@ -258,15 +272,27 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
         "INSERT INTO password_reset_tokens(customer_id,token_hash,expires_at) VALUES (?,?,?)",
       )
       .run(customer.id, tokenHash, new Date(Date.now() + 30 * 60 * 1000));
-    const baseUrl = process.env["PUBLIC_APP_URL"] ?? "http://127.0.0.1:8080";
+    const baseUrl = getPublicAppUrl();
     const resetUrl = `${baseUrl}/wholesale/reset-password?token=${token}`;
-    const webhook = process.env["PASSWORD_RESET_WEBHOOK_URL"];
     if (webhook) {
-      await fetch(webhook, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ to: customer.email, name: customer.full_name, resetUrl }),
-      });
+      try {
+        const response = await fetch(webhook, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            ...(webhookSecret ? { authorization: `Bearer ${webhookSecret}` } : {}),
+          },
+          body: JSON.stringify({ to: customer.email, name: customer.full_name, resetUrl }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) throw new Error(`Password reset webhook returned ${response.status}.`);
+      } catch (error) {
+        await db
+          .prepare("UPDATE password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?")
+          .run(tokenHash);
+        console.error("Password reset delivery failed.", error);
+        throw new Error("Password reset is temporarily unavailable. Please contact support.");
+      }
     }
     await db
       .prepare(
@@ -320,6 +346,7 @@ export const getB2bSession = createServerFn({ method: "GET" }).handler(async () 
       .get(session.actorId);
     return admin ? { actorType: "admin" as const, user: admin } : null;
   }
+  if (session.actorType !== "customer") return null;
   const customer = (await db
     .prepare(
       "SELECT id,full_name,email,mobile,business_name,status,business_address,city,state,pin_code,gst_number FROM b2b_customers WHERE id=?",
@@ -352,6 +379,12 @@ export const createQuotation = createServerFn({ method: "POST" })
   .validator(quoteSchema)
   .handler(async ({ data }) => {
     const customer = await requireCustomer();
+    await enforceRequestRateLimit("b2b-quotation", String(customer.id), {
+      source: 30,
+      subject: 20,
+      combination: 15,
+      windowMinutes: 15,
+    });
     return await db.transaction(async () => {
       const gstRate = Number(
         (
@@ -469,12 +502,17 @@ export const getQuotation = createServerFn({ method: "GET" })
   .validator(z.object({ id: z.number().int().positive() }))
   .handler(async ({ data }) => {
     const session = await getSession();
-    if (!session) throw new Error("UNAUTHORIZED");
+    if (!session || (session.actorType !== "admin" && session.actorType !== "customer"))
+      throw new Error("UNAUTHORIZED");
+    if (session.actorType === "admin") await requireAdmin();
+    else await requireCustomer();
     const quotation = (await db
       .prepare(
         `SELECT q.*,c.full_name,c.business_name,c.mobile,c.email,c.business_address,c.city,c.state,c.pin_code,c.gst_number
         FROM quotations q JOIN b2b_customers c ON c.id=q.customer_id WHERE q.id=?`,
       )
+      // SQL rows are dynamically shaped; the response is narrowed by the route consumer.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .get(data.id)) as ({ customer_id: number } & Record<string, any>) | undefined;
     if (
       !quotation ||
@@ -492,7 +530,12 @@ export const getQuotation = createServerFn({ method: "GET" })
             )
             .all(data.id)
         : [];
-    return { quotation, items, notes };
+    return {
+      quotation,
+      items,
+      notes,
+      businessGstNumber: process.env["BUSINESS_GST_NUMBER"]?.trim() || null,
+    };
   });
 
 export const trackWhatsapp = createServerFn({ method: "POST" })
@@ -588,7 +631,14 @@ export const downloadQuotationPdf = createServerFn({ method: "POST" })
 
 export const getAdminData = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
-  const customers = await db.prepare("SELECT * FROM b2b_customers ORDER BY id DESC").all();
+  const customers = await db
+    .prepare(
+      `SELECT id,full_name,mobile,whatsapp,email,business_name,business_type,gst_number,pan_number,
+       years_in_business,expected_monthly_purchase,product_interests,business_address,city,state,
+       pin_code,delivery_address,status,rejection_remarks,created_at,updated_at
+       FROM b2b_customers ORDER BY id DESC`,
+    )
+    .all();
   const retailCustomers = await db
     .prepare(
       "SELECT id,full_name,mobile,email,status,last_login_at,created_at,updated_at FROM retail_customers ORDER BY id DESC",
@@ -604,9 +654,10 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
   const retailOrders = retailOrderSchemaReady
     ? await db
         .prepare(
-          `SELECT o.*,c.full_name customer_name,c.mobile customer_mobile,
+          `SELECT o.*,COALESCE(c.full_name,o.full_name) customer_name,
+           COALESCE(c.mobile,o.mobile) customer_mobile,
            count(i.id) item_count FROM retail_orders o
-           JOIN retail_customers c ON c.id=o.customer_id
+           LEFT JOIN retail_customers c ON c.id=o.customer_id
            LEFT JOIN retail_order_items i ON i.order_id=o.id
            GROUP BY o.id ORDER BY o.id DESC`,
         )
@@ -718,20 +769,28 @@ export const downloadCustomerDocument = createServerFn({ method: "POST" })
     const document = (await db
       .prepare("SELECT * FROM customer_documents WHERE id=?")
       .get(data.documentId)) as
-      | { customer_id: number; original_name: string; stored_name: string; mime_type: string }
+      | {
+          customer_id: number;
+          original_name: string;
+          stored_name: string;
+          mime_type: string;
+          content: Buffer | null;
+        }
       | undefined;
     if (!document) throw new Error("Document not found.");
-    const path = join(
-      process.cwd(),
-      ".data",
-      "documents",
-      String(document.customer_id),
-      document.stored_name,
-    );
+    let content = document.content;
+    // Temporary read-only fallback for records created before the database-backed storage upgrade.
+    if (!content) {
+      const storedName = basename(document.stored_name);
+      if (storedName !== document.stored_name) throw new Error("Invalid legacy document path.");
+      content = readFileSync(
+        join(process.cwd(), ".data", "documents", String(document.customer_id), storedName),
+      );
+    }
     return {
-      fileName: document.original_name,
+      fileName: basename(document.original_name),
       mimeType: document.mime_type,
-      base64: readFileSync(path).toString("base64"),
+      base64: content.toString("base64"),
     };
   });
 

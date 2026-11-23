@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
@@ -12,7 +12,6 @@ import {
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
     const [session, config] = await Promise.all([getRetailSession(), getCheckoutConfiguration()]);
-    if (!session) throw redirect({ to: "/login", search: { redirect: "/checkout" } });
     return { session, config };
   },
   head: () => ({
@@ -120,12 +119,21 @@ function Checkout() {
               </p>
             )}
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <AppLink
-                to="/account"
-                className="rounded-full border border-border px-6 py-2.5 text-sm"
-              >
-                View my orders
-              </AppLink>
+              {session ? (
+                <AppLink
+                  to="/account"
+                  className="rounded-full border border-border px-6 py-2.5 text-sm"
+                >
+                  View my orders
+                </AppLink>
+              ) : (
+                <AppLink
+                  to="/track-order"
+                  className="rounded-full border border-border px-6 py-2.5 text-sm"
+                >
+                  Track your order
+                </AppLink>
+              )}
               <AppLink to="/category/all" className="rounded-full bg-secondary px-6 py-2.5 text-sm">
                 Continue shopping
               </AppLink>
@@ -146,32 +154,54 @@ function Checkout() {
         <form onSubmit={submit} className="space-y-8">
           <section className="rounded-2xl border border-border bg-card p-6">
             <h2 className="font-display text-lg">Contact & Billing</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Signed in as {String(session.user.email)}
-            </p>
+            {session ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Signed in as {String(session.user.email)}
+              </p>
+            ) : (
+              <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                Checkout as a guest—no account or OTP required. Already registered?{" "}
+                <AppLink to="/login" className="font-medium text-primary hover:underline">
+                  Sign in
+                </AppLink>
+              </p>
+            )}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field
                 name="fullName"
                 label="Full name"
-                defaultValue={String(session.user.full_name)}
+                defaultValue={session ? String(session.user.full_name) : ""}
+                autoComplete="name"
               />
               <Field
                 name="mobile"
                 label="Mobile number"
-                defaultValue={String(session.user.mobile)}
-                inputMode="numeric"
+                defaultValue={session ? String(session.user.mobile) : ""}
+                inputMode="tel"
+                autoComplete="tel"
+                pattern="[6-9][0-9]{9}"
+                maxLength={10}
               />
               <Field
                 name="email"
                 label="Email address"
-                defaultValue={String(session.user.email)}
+                defaultValue={session ? String(session.user.email) : ""}
                 type="email"
+                inputMode="email"
+                autoComplete="email"
               />
               <Field name="gstNumber" label="GSTIN (optional)" required={false} />
-              <Field name="billingAddress" label="Billing address" />
-              <Field name="city" label="City" />
-              <Field name="state" label="State" />
-              <Field name="pinCode" label="PIN code" inputMode="numeric" />
+              <Field name="billingAddress" label="Billing address" autoComplete="street-address" />
+              <Field name="city" label="City" autoComplete="address-level2" />
+              <Field name="state" label="State" autoComplete="address-level1" />
+              <Field
+                name="pinCode"
+                label="PIN code"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                pattern="[1-9][0-9]{5}"
+                maxLength={6}
+              />
             </div>
             <label className="mt-4 block text-sm">
               Order notes
@@ -185,7 +215,7 @@ function Checkout() {
           </section>
           <section className="rounded-2xl border border-border bg-card p-6">
             <h2 className="font-display text-lg">Shipping Method</h2>
-            <label className="mt-3 flex items-center gap-2 text-sm">
+            <label className="mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-border p-3 text-sm">
               <input
                 type="radio"
                 name="ship"
@@ -195,7 +225,7 @@ function Checkout() {
               />
               Standard delivery (3–7 days) — Free on orders of ₹999 or more
             </label>
-            <label className="mt-3 flex items-center gap-2 text-sm">
+            <label className="mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-border p-3 text-sm">
               <input
                 type="radio"
                 name="ship"
@@ -209,7 +239,7 @@ function Checkout() {
           <section className="rounded-2xl border border-border bg-card p-6">
             <h2 className="font-display text-lg">Payment Method</h2>
             <label
-              className={`mt-3 flex items-start gap-2 text-sm ${config.upiAvailable ? "" : "opacity-60"}`}
+              className={`mt-3 flex min-h-11 items-start gap-3 rounded-xl border border-border p-3 text-sm ${config.upiAvailable ? "" : "opacity-60"}`}
             >
               <input
                 type="radio"
@@ -226,7 +256,7 @@ function Checkout() {
                   : ""}
               </span>
             </label>
-            <label className="mt-3 flex items-center gap-2 text-sm">
+            <label className="mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-border p-3 text-sm">
               <input
                 type="radio"
                 name="pay"
@@ -256,7 +286,7 @@ function Checkout() {
           <button
             type="submit"
             disabled={!cart.length || submitting || !config.orderSchemaReady}
-            className="rounded-full bg-primary px-8 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-12 w-full rounded-full bg-primary px-8 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {submitting
               ? "Placing order…"
@@ -313,13 +343,19 @@ function Field({
   type = "text",
   required = true,
   inputMode,
+  autoComplete,
+  pattern,
+  maxLength,
 }: {
   name: string;
   label: string;
   defaultValue?: string;
   type?: string;
   required?: boolean;
-  inputMode?: "numeric";
+  inputMode?: "numeric" | "tel" | "email";
+  autoComplete?: string;
+  pattern?: string;
+  maxLength?: number;
 }) {
   return (
     <label className="text-sm">
@@ -329,6 +365,9 @@ function Field({
         required={required}
         type={type}
         inputMode={inputMode}
+        autoComplete={autoComplete}
+        pattern={pattern}
+        maxLength={maxLength}
         defaultValue={defaultValue}
         className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
       />

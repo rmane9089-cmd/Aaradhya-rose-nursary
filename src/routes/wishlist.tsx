@@ -24,12 +24,21 @@ function WishlistPage() {
 
   return (
     <div>
-      <PageHeader title="My Wishlist" subtitle="Everything you have saved for later." trail={[{ label: "Wishlist" }]} />
+      <PageHeader
+        title="My Wishlist"
+        subtitle="Everything you have saved for later."
+        trail={[{ label: "Wishlist" }]}
+      />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
             <p className="font-display text-xl">No saved products yet</p>
-            <AppLink to="/category/all" className="mt-5 inline-block rounded-full bg-primary px-6 py-3 text-sm text-primary-foreground">Start Shopping</AppLink>
+            <AppLink
+              to="/category/all"
+              className="mt-5 inline-block rounded-full bg-primary px-6 py-3 text-sm text-primary-foreground"
+            >
+              Start Shopping
+            </AppLink>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

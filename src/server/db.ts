@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { readFileSync } from "node:fs";
 import mysql, {
   type PoolConnection,
   type ResultSetHeader,
@@ -6,7 +7,11 @@ import mysql, {
 } from "mysql2/promise";
 import { products as retailProducts } from "@/data/catalog";
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- mysql2 parameter and dynamic row boundary */
+
 const databaseUrl = process.env["DATABASE_URL"];
+const databaseCaPath = process.env["DATABASE_SSL_CA"];
+const databaseCa = databaseCaPath ? readFileSync(databaseCaPath, "utf8") : undefined;
 export const isDatabaseConfigured = Boolean(databaseUrl);
 
 const databaseConfigurationError = () =>
@@ -18,7 +23,7 @@ const pool = databaseUrl
   ? mysql.createPool({
       uri: databaseUrl,
       ...(process.env["DATABASE_SSL"] === "true"
-        ? { ssl: { rejectUnauthorized: true } }
+        ? { ssl: { rejectUnauthorized: true, ...(databaseCa ? { ca: databaseCa } : {}) } }
         : {}),
       connectionLimit: 10,
       waitForConnections: true,

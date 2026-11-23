@@ -9,7 +9,7 @@ import ixoraAlternate from "./image(20261106-123336).webp";
 import fiddleLeafFig from "./Layrata fycas 8” pot 449rs.webp";
 import redVelvet from "./Red velvet 6” pot 149rs.webp";
 import tagar from "./Tagar 8_8 bag 89rs.webp";
-import variegatedCroton from "./Vibrant Variegated Croton Plant.png";
+import variegatedCroton from "./Vibrant Variegated Croton Plant.webp";
 import zzPlant from "./Z plant 6” pot 149rs_.webp";
 
 export const outdoorImages = {

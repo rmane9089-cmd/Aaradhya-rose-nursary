@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS retail_customers (
 CREATE TABLE IF NOT EXISTS customer_documents (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NOT NULL,
   kind VARCHAR(60) NOT NULL, original_name VARCHAR(255) NOT NULL, stored_name VARCHAR(255) NOT NULL,
-  mime_type VARCHAR(100) NOT NULL, size INT UNSIGNED NOT NULL,
+  mime_type VARCHAR(100) NOT NULL, size INT UNSIGNED NOT NULL, content MEDIUMBLOB NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id), KEY idx_documents_customer (customer_id),
   CONSTRAINT fk_documents_customer FOREIGN KEY (customer_id) REFERENCES b2b_customers(id) ON DELETE CASCADE
@@ -165,7 +165,7 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE TABLE IF NOT EXISTS retail_orders (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  customer_id BIGINT UNSIGNED NOT NULL,
+  customer_id BIGINT UNSIGNED NULL,
   order_number VARCHAR(80) NOT NULL,
   status ENUM('payment_pending','placed','confirmed','packed','shipped','delivered','cancelled') NOT NULL DEFAULT 'placed',
   payment_method ENUM('upi','cod') NOT NULL,

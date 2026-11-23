@@ -2,7 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { images } from "@/data/catalog";
 
-export const Route = createFileRoute("/about")({ component: AboutPage });
+export const Route = createFileRoute("/about")({
+  head: () => ({
+    meta: [
+      { title: "About Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content: "Learn about our nursery, growing practices and plant expertise.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "/about" }],
+  }),
+  component: AboutPage,
+});
 
 function AboutPage() {
   return (
@@ -21,8 +33,8 @@ function AboutPage() {
         <div>
           <h2 className="font-display text-2xl text-leaf-deep">Growing responsibly since 2009</h2>
           <p className="mt-4 text-sm leading-7 text-muted-foreground">
-            Aaradhya rose nursary is a Pune-based nursery supplying healthy plants, seeds, planters and
-            gardening essentials across India. Every plant is hardened for local conditions and
+            Aaradhya rose nursary is a Pune-based nursery supplying healthy plants, seeds, planters
+            and gardening essentials across India. Every plant is hardened for local conditions and
             checked before dispatch.
           </p>
           <p className="mt-4 text-sm leading-7 text-muted-foreground">

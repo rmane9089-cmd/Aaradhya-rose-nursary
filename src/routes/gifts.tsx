@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, Gift, Search, ShoppingCart, Sparkles } from "lucide-react";
+import { Check, Gift, Minus, Plus, Search, ShoppingCart, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { products } from "@/data/catalog";
@@ -12,12 +12,12 @@ export const Route = createFileRoute("/gifts")({
       { title: "Plant Gifts — Aaradhya rose nursary" },
       {
         name: "description",
-        content: "Build a personalised plant gift by choosing the gift size and plants.",
+        content: "Build a personalised plant gift by choosing plants and their quantities.",
       },
       { property: "og:title", content: "Build a Plant Gift — Aaradhya rose nursary" },
       {
         property: "og:description",
-        content: "Choose how many plants to gift, then select the perfect plants.",
+        content: "Choose the perfect plants and set any quantity for your gift.",
       },
     ],
     links: [{ rel: "canonical", href: "/gifts" }],
@@ -25,14 +25,21 @@ export const Route = createFileRoute("/gifts")({
   component: GiftBuilderPage,
 });
 
-const giftSizes = [2, 3, 4, 5, 6];
+const giftCategories = [
+  { slug: "all", label: "All Plants" },
+  { slug: "indoor-plants", label: "Indoor Plants" },
+  { slug: "outdoor-plants", label: "Outdoor Plants" },
+  { slug: "flowering-plants", label: "Flowering Plants" },
+] as const;
+
+type GiftCategory = (typeof giftCategories)[number]["slug"];
 
 function GiftBuilderPage() {
   const navigate = useNavigate();
   const { addGiftToCart } = useStore();
-  const [giftSize, setGiftSize] = useState(3);
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<GiftCategory>("all");
 
   const giftPlants = useMemo(
     () =>
@@ -47,34 +54,61 @@ function GiftBuilderPage() {
 
   const visiblePlants = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return giftPlants;
     return giftPlants.filter(
       (product) =>
-        product.name.toLowerCase().includes(term) || product.category.toLowerCase().includes(term),
+        (category === "all" || product.categorySlug === category) &&
+        (!term ||
+          product.name.toLowerCase().includes(term) ||
+          product.category.toLowerCase().includes(term)),
     );
-  }, [giftPlants, query]);
+  }, [category, giftPlants, query]);
 
-  const selectedProducts = selected
-    .map((slug) => giftPlants.find((product) => product.slug === slug))
-    .filter((product): product is (typeof giftPlants)[number] => product !== undefined);
-  const total = selectedProducts.reduce((sum, product) => sum + product.price, 0);
-  const complete = selected.length === giftSize;
+  const categoryCounts = useMemo(
+    () =>
+      new Map(
+        giftCategories.map(({ slug }) => [
+          slug,
+          slug === "all"
+            ? giftPlants.length
+            : giftPlants.filter((product) => product.categorySlug === slug).length,
+        ]),
+      ),
+    [giftPlants],
+  );
 
-  const chooseGiftSize = (size: number) => {
-    setGiftSize(size);
-    setSelected((current) => current.slice(0, size));
-  };
+  const selectionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    selected.forEach((slug) => counts.set(slug, (counts.get(slug) ?? 0) + 1));
+    return counts;
+  }, [selected]);
+  const selectedProducts = giftPlants
+    .map((product) => ({ product, quantity: selectionCounts.get(product.slug) ?? 0 }))
+    .filter((item) => item.quantity > 0);
+  const total = selectedProducts.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const hasSelection = selected.length > 0;
 
-  const togglePlant = (slug: string) => {
+  const addPlant = (slug: string) => {
     setSelected((current) => {
-      if (current.includes(slug)) return current.filter((item) => item !== slug);
-      if (current.length >= giftSize) return current;
+      const productQuantity = current.filter((item) => item === slug).length;
+      if (productQuantity >= 99) return current;
       return [...current, slug];
     });
   };
 
+  const removePlant = (slug: string) => {
+    setSelected((current) => {
+      const index = current.lastIndexOf(slug);
+      if (index < 0) return current;
+      return [...current.slice(0, index), ...current.slice(index + 1)];
+    });
+  };
+
+  const removeAllOfPlant = (slug: string) => {
+    setSelected((current) => current.filter((item) => item !== slug));
+  };
+
   const addGift = () => {
-    if (!complete) return;
+    if (!hasSelection) return;
     addGiftToCart(selected);
     void navigate({ to: "/cart" });
   };
@@ -83,60 +117,25 @@ function GiftBuilderPage() {
     <div>
       <PageHeader
         title="Build a Plant Gift"
-        subtitle="Choose the gift size, then pick the plants they will love."
+        subtitle="Pick the plants they will love and choose any quantity."
         trail={[{ label: "Plant Gifts" }]}
       />
 
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-10">
-            <section aria-labelledby="gift-size-heading">
-              <div className="flex items-start gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                  1
-                </span>
-                <div>
-                  <h2 id="gift-size-heading" className="font-display text-2xl text-leaf-deep">
-                    How many plants would you like to gift?
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Select a gift size. You can change it before adding the gift to your cart.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5">
-                {giftSizes.map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => chooseGiftSize(size)}
-                    aria-pressed={giftSize === size}
-                    className={cn(
-                      "rounded-2xl border bg-card px-3 py-4 text-center transition",
-                      giftSize === size
-                        ? "border-primary ring-2 ring-primary/20"
-                        : "border-border hover:border-primary/50",
-                    )}
-                  >
-                    <span className="block font-display text-2xl text-leaf-deep">{size}</span>
-                    <span className="text-xs text-muted-foreground">plants</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
             <section aria-labelledby="choose-plants-heading">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex items-start gap-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                    2
+                    1
                   </span>
                   <div>
                     <h2 id="choose-plants-heading" className="font-display text-2xl text-leaf-deep">
-                      Choose {giftSize} plants
+                      Choose plants and quantities
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {selected.length} of {giftSize} selected
+                      {selected.length} {selected.length === 1 ? "plant" : "plants"} selected
                     </p>
                   </div>
                 </div>
@@ -155,38 +154,64 @@ function GiftBuilderPage() {
                 </label>
               </div>
 
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${(selected.length / giftSize) * 100}%` }}
-                />
+              <div
+                className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+                aria-label="Filter gift plants by category"
+              >
+                {giftCategories.map((item) => (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    onClick={() => setCategory(item.slug)}
+                    aria-pressed={category === item.slug}
+                    className={cn(
+                      "min-h-11 rounded-full border px-3 py-2 text-sm font-medium transition-colors sm:shrink-0 sm:px-4",
+                      category === item.slug
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:border-primary hover:text-primary",
+                    )}
+                  >
+                    {item.label}
+                    <span className="ml-1.5 text-xs opacity-70">
+                      {categoryCounts.get(item.slug) ?? 0}
+                    </span>
+                  </button>
+                ))}
               </div>
 
               {visiblePlants.length === 0 ? (
                 <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                  No gift plants match your search.
+                  No gift plants match these filters.
                 </div>
               ) : (
                 <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                   {visiblePlants.map((product) => {
-                    const isSelected = selected.includes(product.slug);
-                    const isDisabled = !isSelected && selected.length >= giftSize;
+                    const quantity = selectionCounts.get(product.slug) ?? 0;
+                    const isSelected = quantity > 0;
+                    const cannotAdd = quantity >= 99;
                     return (
-                      <button
+                      <article
                         key={product.slug}
-                        type="button"
-                        disabled={isDisabled}
-                        onClick={() => togglePlant(product.slug)}
-                        aria-pressed={isSelected}
                         className={cn(
-                          "group relative overflow-hidden rounded-2xl border bg-card text-left transition",
+                          "group relative overflow-hidden rounded-2xl border bg-card transition",
                           isSelected
                             ? "border-primary ring-2 ring-primary/20"
                             : "border-border hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-soft",
-                          isDisabled && "cursor-not-allowed opacity-50",
                         )}
                       >
-                        <div className="relative aspect-square overflow-hidden bg-secondary">
+                        <button
+                          type="button"
+                          disabled={!isSelected && cannotAdd}
+                          onClick={() =>
+                            isSelected ? removeAllOfPlant(product.slug) : addPlant(product.slug)
+                          }
+                          aria-label={
+                            isSelected
+                              ? `Deselect ${product.name}`
+                              : `Select ${product.name}, quantity 1`
+                          }
+                          className="relative block aspect-square w-full overflow-hidden bg-secondary text-left disabled:cursor-default"
+                        >
                           <img
                             src={product.image}
                             alt={product.name}
@@ -203,7 +228,7 @@ function GiftBuilderPage() {
                           >
                             <Check size={16} />
                           </span>
-                        </div>
+                        </button>
                         <div className="p-3">
                           <p className="line-clamp-2 min-h-10 text-sm font-semibold leading-5">
                             {product.name}
@@ -211,8 +236,37 @@ function GiftBuilderPage() {
                           <p className="mt-1 text-sm font-semibold text-primary">
                             {inr(product.price)}
                           </p>
+                          <div className="mt-3 flex items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground">Quantity</span>
+                            <div className="flex items-center rounded-full border border-border bg-background">
+                              <button
+                                type="button"
+                                aria-label={`Decrease ${product.name} quantity`}
+                                disabled={quantity === 0}
+                                onClick={() => removePlant(product.slug)}
+                                className="grid h-11 w-11 place-items-center rounded-l-full text-muted-foreground transition hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <span
+                                className="w-7 text-center text-sm font-semibold"
+                                aria-label={`${quantity} selected`}
+                              >
+                                {quantity}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Increase ${product.name} quantity`}
+                                disabled={cannotAdd}
+                                onClick={() => addPlant(product.slug)}
+                                className="grid h-11 w-11 place-items-center rounded-r-full text-muted-foreground transition hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                      </button>
+                      </article>
                     );
                   })}
                 </div>
@@ -228,7 +282,7 @@ function GiftBuilderPage() {
               <div>
                 <p className="font-display text-lg text-leaf-deep">Your plant gift</p>
                 <p className="text-xs text-muted-foreground">
-                  {selected.length} of {giftSize} plants selected
+                  {selected.length} {selected.length === 1 ? "plant" : "plants"} selected
                 </p>
               </div>
             </div>
@@ -239,16 +293,18 @@ function GiftBuilderPage() {
                   Your selected plants will appear here.
                 </div>
               ) : (
-                selectedProducts.map((product) => (
+                selectedProducts.map(({ product, quantity }) => (
                   <div key={product.slug} className="flex items-center gap-3">
                     <img src={product.image} alt="" className="h-12 w-12 rounded-xl object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium">{product.name}</p>
-                      <p className="text-xs text-primary">{inr(product.price)}</p>
+                      <p className="text-xs text-primary">
+                        {quantity} × {inr(product.price)} = {inr(product.price * quantity)}
+                      </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => togglePlant(product.slug)}
+                      onClick={() => removeAllOfPlant(product.slug)}
                       className="text-xs text-muted-foreground hover:text-destructive"
                     >
                       Remove
@@ -264,12 +320,12 @@ function GiftBuilderPage() {
             </div>
             <button
               type="button"
-              disabled={!complete}
+              disabled={!hasSelection}
               onClick={addGift}
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-leaf-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ShoppingCart size={17} />
-              {complete ? "Add gift to cart" : `Choose ${giftSize - selected.length} more`}
+              {hasSelection ? "Add gift to cart" : "Select at least one plant"}
             </button>
             <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
               <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" />

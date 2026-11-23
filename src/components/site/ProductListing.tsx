@@ -252,7 +252,7 @@ export function ProductListing({
               <button
                 type="button"
                 onClick={() => setDrawer(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm lg:hidden"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm lg:hidden"
               >
                 <SlidersHorizontal size={15} /> Filters
               </button>
@@ -263,7 +263,7 @@ export function ProductListing({
                 id="sort"
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className="h-10 rounded-full border border-border bg-card px-4 text-sm outline-none focus:border-primary"
+                className="h-11 rounded-full border border-border bg-card px-4 text-sm outline-none focus:border-primary"
               >
                 <option value="featured">Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -316,7 +316,7 @@ export function ProductListing({
             <div
               className={cn(
                 view === "grid"
-                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                  ? "grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3"
                   : "flex flex-col gap-4",
               )}
             >

@@ -38,12 +38,19 @@ type QuotationItem = {
   quantity: number;
   line_total: number;
 };
-type QuoteData = { quotation: Quotation; items: QuotationItem[] };
+type QuoteData = {
+  quotation: Quotation;
+  items: QuotationItem[];
+  businessGstNumber: string | null;
+};
 
 export const Route = createFileRoute("/wholesale/quotation/$id")({
+  head: () => ({
+    meta: [{ title: "Wholesale Quotation" }, { name: "robots", content: "noindex,nofollow" }],
+  }),
   loader: async ({ params }: { params: { id: string } }) => {
     const session = await getB2bSession();
-    if (!session) throw redirect({ to: "/wholesale/login" });
+    if (!session) throw redirect({ to: "/wholesale/login", search: { registered: undefined } });
     return getQuotation({ data: { id: Number(params.id) } }) as unknown as Promise<QuoteData>;
   },
   component: QuotationPreview,
@@ -126,8 +133,12 @@ function QuotationPreview() {
               {contact.address}
               <br />
               {contact.phone} · {contact.wholesaleEmail}
-              <br />
-              GST: 27AAAAA0000A1Z5
+              {data.businessGstNumber ? (
+                <>
+                  <br />
+                  GST: {data.businessGstNumber}
+                </>
+              ) : null}
             </p>
           </div>
           <div className="sm:text-right">

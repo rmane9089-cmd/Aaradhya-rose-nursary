@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { Check, ChevronLeft, ChevronRight, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -6,9 +6,13 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { registerB2b } from "@/server/b2b-actions";
 
 export const Route = createFileRoute("/wholesale/register")({
-  beforeLoad: () => {
-    throw redirect({ to: "/wholesale" });
-  },
+  head: () => ({
+    meta: [
+      { title: "Wholesale Registration | Aaradhya Rose Nursery" },
+      { name: "description", content: "Apply for verified wholesale plant purchasing access." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: RegistrationPage,
 });
 
@@ -29,6 +33,7 @@ const fieldsByStep = [
 ] as const;
 const fieldClass =
   "mt-1 h-11 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
+const MAX_DOCUMENT_BYTES = 700 * 1024;
 
 async function filePayload(
   file: File,
@@ -95,7 +100,8 @@ function RegistrationPage() {
           const file = form.get(kind);
           if (!(file instanceof File) || !file.size)
             throw new Error("Please upload all four business documents.");
-          if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} exceeds the 5 MB limit.`);
+          if (file.size > MAX_DOCUMENT_BYTES)
+            throw new Error(`${file.name} exceeds the 700 KB limit.`);
           if (!["application/pdf", "image/jpeg", "image/png"].includes(file.type))
             throw new Error("Documents must be PDF, JPG or PNG files.");
           return filePayload(file, kind);
@@ -176,11 +182,19 @@ function RegistrationPage() {
               required
             />
             <Field name="email" label="Email address" type="email" required />
-            <Field name="password" label="Password" type="password" minLength={8} required />
+            <Field
+              name="password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
             <Field
               name="confirmPassword"
               label="Confirm password"
               type="password"
+              autoComplete="new-password"
               minLength={8}
               required
             />
@@ -280,7 +294,7 @@ function RegistrationPage() {
             <UploadField name="business_registration" label="Business registration" />
             <UploadField name="identity_proof" label="Shop / company identity proof" />
             <p className="text-xs text-muted-foreground sm:col-span-2">
-              PDF, JPG or PNG only. Maximum 5 MB per document. Files are stored privately and are
+              PDF, JPG or PNG only. Maximum 700 KB per document. Files are stored privately and are
               available only to administrators.
             </p>
           </div>

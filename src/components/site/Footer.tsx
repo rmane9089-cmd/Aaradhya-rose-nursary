@@ -1,8 +1,7 @@
 import { Facebook, Instagram, Mail, MapPin, Phone, Clock } from "lucide-react";
 import { AppLink } from "./AppLink";
-import { WhatsAppIcon } from "./WhatsAppIcon";
 import { brand, contact } from "@/data/catalog";
-import logoHorizontal from "@/assets/aaradhya-logo-horizontal.png";
+import logoHorizontal from "@/assets/aaradhya-logo-horizontal.webp";
 
 const shop = [
   ["Plants", "/category/plants"],
@@ -96,12 +95,6 @@ export function Footer() {
               </a>
             </li>
             <li className="flex gap-2">
-              <WhatsAppIcon size={16} className="shrink-0" />
-              <a href={contact.whatsappHref} className="hover:text-accent">
-                WhatsApp
-              </a>
-            </li>
-            <li className="flex gap-2">
               <Mail size={16} className="shrink-0" />
               <a href={`mailto:${contact.email}`} className="hover:text-accent">
                 {contact.email}
@@ -133,6 +126,14 @@ export function Footer() {
             <span>
               © {new Date().getFullYear()} {brand.name}. All rights reserved.
             </span>
+            <a
+              href="https://webakoof.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-accent"
+            >
+              Designed by Webakoof
+            </a>
             <AppLink to="/privacy-policy" className="hover:text-accent">
               Privacy Policy
             </AppLink>

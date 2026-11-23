@@ -10,6 +10,7 @@ export function HeroSlider() {
   const total = heroSlides.length;
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setIndex((i) => (i + 1) % total), 5000);
     return () => clearInterval(t);
   }, [total]);
@@ -34,7 +35,8 @@ export function HeroSlider() {
         <div
           key={s.heading}
           className={cn(
-            "absolute inset-0 transition-opacity duration-700",
+            "hero-slide absolute inset-0 transition-opacity duration-700",
+            i === index && "is-active",
             i === index ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0",
           )}
           aria-hidden={i !== index}
@@ -45,12 +47,12 @@ export function HeroSlider() {
             width={1600}
             height={900}
             loading={i === 0 ? "eager" : "lazy"}
-            className="absolute inset-0 z-0 h-full w-full object-cover"
+            className="hero-media absolute inset-0 z-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 z-10 bg-gradient-to-r from-foreground/80 via-foreground/55 to-foreground/10" />
           <div className="absolute inset-0 z-20">
             <div className="mx-auto flex h-full max-w-7xl flex-col justify-center px-6 sm:px-10 lg:px-8">
-              <div className="max-w-xl">
+              <div className="hero-copy max-w-xl">
                 <span className="inline-block rounded-full bg-accent/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent-foreground">
                   Aaradhya rose nursary
                 </span>
@@ -101,18 +103,22 @@ export function HeroSlider() {
         <ChevronRight size={20} />
       </button>
 
-      <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 gap-2">
+      <div className="absolute bottom-1 left-1/2 z-30 flex -translate-x-1/2">
         {heroSlides.map((s, i) => (
           <button
             key={s.heading}
             type="button"
             aria-label={`Go to slide ${i + 1}`}
             onClick={() => setIndex(i)}
-            className={cn(
-              "h-2 rounded-full transition-all",
-              i === index ? "w-7 bg-accent" : "w-2 bg-background/60",
-            )}
-          />
+            className="grid h-11 w-11 place-items-center rounded-full"
+          >
+            <span
+              className={cn(
+                "h-2 rounded-full transition-all",
+                i === index ? "w-7 bg-accent" : "w-2 bg-background/60",
+              )}
+            />
+          </button>
         ))}
       </div>
     </section>

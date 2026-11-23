@@ -8,7 +8,19 @@ import {
 } from "@/components/ui/accordion";
 import { faqs } from "@/data/catalog";
 
-export const Route = createFileRoute("/faqs")({ component: FaqPage });
+export const Route = createFileRoute("/faqs")({
+  head: () => ({
+    meta: [
+      { title: "Frequently Asked Questions | Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content: "Answers about ordering, delivery, plant care and wholesale purchases.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "/faqs" }],
+  }),
+  component: FaqPage,
+});
 
 function FaqPage() {
   return (

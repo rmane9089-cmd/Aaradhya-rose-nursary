@@ -6,6 +6,16 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { loginRetailCustomer } from "@/server/retail-actions";
 
 export const Route = createFileRoute("/login")({
+  head: () => ({
+    meta: [
+      { title: "Customer Login | Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content: "Sign in securely to manage your Aaradhya Rose Nursery account and orders.",
+      },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   validateSearch: (search: Record<string, unknown>) => ({
     redirect: search["redirect"] === "/account" ? "/account" : "/checkout",
   }),
@@ -43,7 +53,7 @@ function RetailLoginPage() {
     <div>
       <PageHeader
         title="Customer Login"
-        subtitle="Sign in securely to continue to checkout."
+        subtitle="Sign in securely to manage your account and orders."
         trail={[{ label: "Login" }]}
       />
       <div className="mx-auto max-w-md px-4 py-12">
@@ -73,7 +83,7 @@ function RetailLoginPage() {
               required
             />
           </label>
-          <label className="mt-4 flex items-center gap-2 text-sm">
+          <label className="mt-3 flex min-h-11 items-center gap-2 rounded-xl px-1 text-sm">
             <input name="remember" type="checkbox" /> Remember me
           </label>
           <button
@@ -91,6 +101,14 @@ function RetailLoginPage() {
               Create an account
             </a>
           </p>
+          {destination === "/checkout" ? (
+            <p className="mt-3 text-center text-sm text-muted-foreground">
+              Prefer not to create an account?{" "}
+              <a href="/checkout" className="font-medium text-primary hover:underline">
+                Continue as guest
+              </a>
+            </p>
+          ) : null}
           <p className="mt-3 text-center text-xs text-muted-foreground">
             Wholesale buyer? Use the separate{" "}
             <a href="/wholesale" className="text-primary hover:underline">

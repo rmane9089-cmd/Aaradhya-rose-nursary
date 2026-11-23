@@ -2,7 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppLink } from "@/components/site/AppLink";
 import { PageHeader } from "@/components/site/PageHeader";
 
-export const Route = createFileRoute("/sitemap")({ component: SitemapPage });
+export const Route = createFileRoute("/sitemap")({
+  head: () => ({
+    meta: [
+      { title: "Sitemap | Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content: "Browse the main shopping, wholesale and customer-service pages.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "/sitemap" }],
+  }),
+  component: SitemapPage,
+});
 
 const groups = [
   [

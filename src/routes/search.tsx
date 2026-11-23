@@ -7,7 +7,10 @@ export const Route = createFileRoute("/search")({
   head: () => ({
     meta: [
       { title: "Search Results — Aaradhya rose nursary" },
-      { name: "description", content: "Search plants, seeds, pots and gardening products at Aaradhya rose nursary." },
+      {
+        name: "description",
+        content: "Search plants, seeds, pots and gardening products at Aaradhya rose nursary.",
+      },
       { property: "og:title", content: "Search — Aaradhya rose nursary" },
       { property: "og:description", content: "Find the right plant for your home or business." },
       { name: "robots", content: "noindex" },

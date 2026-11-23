@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { db, isDatabaseConfigured } from "./db";
 import { products as bundledProducts, type Product } from "@/data/catalog";
 
+// Catalogue queries intentionally select heterogeneous SQL rows before mapping them into Product.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 
 function bundledCatalog() {

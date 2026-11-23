@@ -60,9 +60,13 @@ type Customer = {
 };
 
 export const Route = createFileRoute("/wholesale/dashboard")({
+  head: () => ({
+    meta: [{ title: "Wholesale Dashboard" }, { name: "robots", content: "noindex,nofollow" }],
+  }),
   loader: async () => {
     const session = await getB2bSession();
-    if (!session || session.actorType !== "customer") throw redirect({ to: "/wholesale/login" });
+    if (!session || session.actorType !== "customer")
+      throw redirect({ to: "/wholesale/login", search: { registered: undefined } });
     const [products, dashboard] = await Promise.all([getWholesaleProducts(), getMyB2bData()]);
     return {
       session,
@@ -182,7 +186,7 @@ function B2bDashboard() {
   };
   const signOut = async () => {
     await logoutB2b();
-    await navigate({ to: "/wholesale/login" });
+    await navigate({ to: "/wholesale/login", search: { registered: undefined } });
   };
 
   return (
@@ -690,7 +694,7 @@ function ChangePassword({ navigate }: { navigate: ReturnType<typeof useNavigate>
         },
       });
       toast.success("Password changed. Please sign in again.");
-      await navigate({ to: "/wholesale/login" });
+      await navigate({ to: "/wholesale/login", search: { registered: undefined } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to change password.");
     } finally {

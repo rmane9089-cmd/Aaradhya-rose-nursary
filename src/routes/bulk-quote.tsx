@@ -2,7 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppLink } from "@/components/site/AppLink";
 import { PageHeader } from "@/components/site/PageHeader";
 
-export const Route = createFileRoute("/bulk-quote")({ component: BulkQuotePage });
+export const Route = createFileRoute("/bulk-quote")({
+  head: () => ({
+    meta: [
+      { title: "Request a Bulk Plant Quote | Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content: "Request pricing for landscaping, corporate and bulk plant orders.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "/bulk-quote" }],
+  }),
+  component: BulkQuotePage,
+});
 
 function BulkQuotePage() {
   return (
@@ -15,8 +27,8 @@ function BulkQuotePage() {
       <section className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
         <h2 className="font-display text-2xl text-leaf-deep">No account or login required</h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-          Tell us which products, quantities and delivery location you need. Your enquiry will
-          open in WhatsApp so our team can respond with availability and a custom quotation.
+          Tell us which products, quantities and delivery location you need. Your enquiry will open
+          in WhatsApp so our team can respond with availability and a custom quotation.
         </p>
         <AppLink
           to="/wholesale"

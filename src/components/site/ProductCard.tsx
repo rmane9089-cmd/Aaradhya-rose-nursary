@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Eye, Heart, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, Eye, Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Stars } from "./Stars";
 import { inr, useStore } from "@/lib/store";
@@ -18,12 +18,23 @@ export function ProductCard({
   const [qty, setQty] = useState(1);
   const [size, setSize] = useState(product.potSize);
   const [quick, setQuick] = useState(false);
+  const [added, setAdded] = useState(false);
+  const confirmationTimer = useRef<number | undefined>(undefined);
   const price = priceOf(product);
   const discount = product.mrp > 0 ? Math.round(((product.mrp - price) / product.mrp) * 100) : 0;
   const wished = inWishlist(product.slug);
   const isPlant = ["indoor-plants", "outdoor-plants", "flowering-plants"].includes(
     product.categorySlug,
   );
+
+  useEffect(() => () => window.clearTimeout(confirmationTimer.current), []);
+
+  const addWithConfirmation = () => {
+    addToCart(product.slug, qty, size, product.potType);
+    setAdded(true);
+    window.clearTimeout(confirmationTimer.current);
+    confirmationTimer.current = window.setTimeout(() => setAdded(false), 1400);
+  };
 
   return (
     <>
@@ -54,7 +65,7 @@ export function ProductCard({
               width={800}
               height={800}
               className={cn(
-                "w-full object-cover transition-opacity duration-500 group-hover:opacity-0",
+                "w-full object-cover transition-all duration-700 group-hover:scale-[1.03] group-hover:opacity-0",
                 view === "list" ? "aspect-square sm:h-full sm:aspect-auto" : "aspect-square",
               )}
             />
@@ -66,7 +77,7 @@ export function ProductCard({
               width={800}
               height={800}
               className={cn(
-                "absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100",
+                "absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition-all duration-700 group-hover:scale-100 group-hover:opacity-100",
                 view === "grid" && "aspect-square",
               )}
             />
@@ -94,15 +105,21 @@ export function ProductCard({
             type="button"
             onClick={() => toggleWishlist(product.slug)}
             aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
-            className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card"
+            className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-card/90 text-foreground shadow-soft transition-all hover:scale-110 hover:bg-card active:scale-90 sm:right-3 sm:top-3"
           >
-            <Heart size={16} className={cn(wished && "fill-destructive text-destructive")} />
+            <Heart
+              size={16}
+              className={cn(
+                "transition-transform",
+                wished && "scale-110 fill-destructive text-destructive",
+              )}
+            />
           </button>
 
           <button
             type="button"
             onClick={() => setQuick(true)}
-            className="absolute inset-x-3 bottom-3 hidden items-center justify-center gap-2 rounded-full bg-card/95 py-2 text-sm font-medium text-foreground shadow-soft transition-all group-hover:flex"
+            className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-card/95 py-2 text-sm font-medium text-foreground opacity-0 shadow-soft transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100"
           >
             <Eye size={15} /> Quick View
           </button>
@@ -132,7 +149,9 @@ export function ProductCard({
             <span>({product.reviews})</span>
           </div>
           <div className="mt-auto flex flex-wrap items-baseline gap-2">
-            <span className="text-2xl font-semibold leading-none text-primary">{inr(price)}</span>
+            <span className="text-xl font-semibold leading-none text-primary sm:text-2xl">
+              {inr(price)}
+            </span>
             {product.mrp > price ? (
               <>
                 <span className="text-sm text-muted-foreground line-through">
@@ -151,7 +170,7 @@ export function ProductCard({
                 type="button"
                 aria-label="Decrease quantity"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="grid h-9 w-8 place-items-center text-muted-foreground hover:text-primary"
+                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-primary"
               >
                 <Minus size={14} />
               </button>
@@ -160,7 +179,7 @@ export function ProductCard({
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQty((q) => Math.min(99, q + 1))}
-                className="grid h-9 w-8 place-items-center text-muted-foreground hover:text-primary"
+                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-primary"
               >
                 <Plus size={14} />
               </button>
@@ -168,10 +187,15 @@ export function ProductCard({
             <button
               type="button"
               disabled={!product.inStock}
-              onClick={() => addToCart(product.slug, qty, size, product.potType)}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-leaf-deep disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={addWithConfirmation}
+              aria-live="polite"
+              className={cn(
+                "inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium text-primary-foreground transition-all hover:bg-leaf-deep disabled:cursor-not-allowed disabled:opacity-50",
+                added ? "cart-confirm bg-leaf-deep" : "bg-primary",
+              )}
             >
-              <ShoppingCart size={15} /> Add
+              {added ? <Check size={15} /> : <ShoppingCart size={15} />}
+              {added ? "Added" : "Add"}
             </button>
           </div>
         </div>
@@ -241,7 +265,7 @@ export function ProductCard({
                   type="button"
                   disabled={!product.inStock}
                   onClick={() => {
-                    addToCart(product.slug, qty, size, product.potType);
+                    addWithConfirmation();
                     setQuick(false);
                   }}
                   className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-leaf-deep disabled:opacity-50"

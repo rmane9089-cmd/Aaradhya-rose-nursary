@@ -82,7 +82,7 @@ function CartPage() {
                           type="button"
                           aria-label="Decrease"
                           onClick={() => setQty(line, line.qty - 1)}
-                          className="h-9 w-9"
+                          className="h-11 w-11"
                         >
                           -
                         </button>
@@ -91,7 +91,7 @@ function CartPage() {
                           type="button"
                           aria-label="Increase"
                           onClick={() => setQty(line, line.qty + 1)}
-                          className="h-9 w-9"
+                          className="h-11 w-11"
                         >
                           +
                         </button>
@@ -123,22 +123,9 @@ function CartPage() {
 
         <aside className="h-fit rounded-2xl border border-border bg-card p-5">
           <h2 className="font-display text-lg">Order Summary</h2>
-          <form onSubmit={(e) => e.preventDefault()} className="mt-4 flex gap-2">
-            <label htmlFor="coupon" className="sr-only">
-              Coupon code
-            </label>
-            <input
-              id="coupon"
-              placeholder="Coupon code"
-              className="h-10 flex-1 rounded-xl border border-border bg-background px-3 text-sm"
-            />
-            <button
-              type="submit"
-              className="rounded-xl bg-secondary px-4 text-sm font-medium text-leaf-deep"
-            >
-              Apply
-            </button>
-          </form>
+          <p className="mt-3 rounded-xl bg-secondary p-3 text-xs leading-5 text-leaf-deep">
+            Every active nursery offer is applied automatically. No coupon code is required.
+          </p>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <dt>Subtotal</dt>

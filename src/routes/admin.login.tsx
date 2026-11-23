@@ -4,7 +4,12 @@ import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { loginB2b } from "@/server/b2b-actions";
 
-export const Route = createFileRoute("/admin/login")({ component: AdminLogin });
+export const Route = createFileRoute("/admin/login")({
+  head: () => ({
+    meta: [{ title: "Administration Login" }, { name: "robots", content: "noindex,nofollow" }],
+  }),
+  component: AdminLogin,
+});
 
 function AdminLogin() {
   const [busy, setBusy] = useState(false);
@@ -45,6 +50,7 @@ function AdminLogin() {
           <input
             name="email"
             type="email"
+            autoComplete="username"
             className="mt-1 h-11 w-full rounded-md border border-border px-3"
             required
           />
@@ -54,6 +60,7 @@ function AdminLogin() {
           <input
             name="password"
             type="password"
+            autoComplete="current-password"
             className="mt-1 h-11 w-full rounded-md border border-border px-3"
             required
           />

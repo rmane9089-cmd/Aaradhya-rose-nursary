@@ -6,6 +6,16 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { registerRetailCustomer } from "@/server/retail-actions";
 
 export const Route = createFileRoute("/register")({
+  head: () => ({
+    meta: [
+      { title: "Create an Account | Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content: "Create a customer account for faster checkout and order management.",
+      },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   validateSearch: (search: Record<string, unknown>) => ({
     redirect: search["redirect"] === "/account" ? "/account" : "/checkout",
   }),

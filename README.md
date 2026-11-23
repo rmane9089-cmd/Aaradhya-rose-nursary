@@ -1788,8 +1788,10 @@ This project was built with [Lovable](https://lovable.dev).
 
 ## B2B wholesale system
 
-The B2B workflow uses TanStack Start server functions and a private SQLite database at
-`.data/verdant.sqlite`. The database and uploaded customer documents are excluded from source control.
+The B2B workflow uses TanStack Start server functions and MySQL. Uploaded identity documents are
+stored as private MySQL BLOBs and can only be downloaded through an authenticated administrator
+server function. Quotation PDFs are generated in memory on demand, so the Vercel runtime does not
+depend on a writable or persistent application filesystem.
 
 Key routes:
 
@@ -1806,11 +1808,13 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=use-a-long-unique-password
 PUBLIC_APP_URL=https://your-domain.example
 PASSWORD_RESET_WEBHOOK_URL=https://your-email-service.example/reset-hook
+PASSWORD_RESET_WEBHOOK_SECRET=use-a-long-random-shared-secret
 ```
 
-For local development only, the first database bootstrap uses `admin@verdantroots.in` and
-`Admin@12345` when those variables are absent. Set production values before the database is first
-created. Persist and back up the `.data` directory on the deployment target.
+No default administrator credentials are created. Set `ADMIN_EMAIL` and a unique password of at
+least 12 characters before running `npm run db:mysql:migrate`. Run
+`npm run validate:production` before release and use provider-managed encrypted MySQL backups with
+a tested restore procedure.
 
 Product CSV imports use this header row:
 

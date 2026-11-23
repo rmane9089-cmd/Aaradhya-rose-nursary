@@ -4,7 +4,7 @@ import heroBalcony from "@/assets/hero-3.jpg";
 import heroSeasonal from "@/assets/hero-4.jpg";
 import bannerSeasonal from "@/assets/banner-seasonal.jpg";
 import corporateImg from "@/assets/corporate.jpg";
-import aboutImg from "@/assets/about-nursery-v2.png";
+import aboutImg from "@/assets/about-nursery-v2.webp";
 import pIndoor from "@/assets/p-indoor.jpg";
 import pFlowering from "@/assets/p-flowering.jpg";
 import pSeeds from "@/assets/p-seeds.jpg";
@@ -961,7 +961,6 @@ const seeds: Seed[] = [
     price: 399,
     mrp: 399,
     image: indoorImages.aglaonemaSilverLine[0],
-    hoverImage: indoorImages.aglaonemaSilverLine[1],
     gallery: [...indoorImages.aglaonemaSilverLine],
     groups: ["new", "indoor", "low-light", "office"],
     botanical: "Aglaonema sp.",
@@ -1148,7 +1147,6 @@ const seeds: Seed[] = [
     price: 449,
     mrp: 449,
     image: indoorImages.goldenHomalomena[0],
-    hoverImage: indoorImages.goldenHomalomena[1],
     gallery: [...indoorImages.goldenHomalomena],
     groups: ["new", "indoor", "low-light"],
     botanical: "Homalomena sp.",
@@ -1233,9 +1231,7 @@ const seeds: Seed[] = [
 ];
 
 let legacySeedIndex = 0;
-export let products: Product[] = seeds.map((seed) =>
-  make(seed, seed.id ? -1 : legacySeedIndex++),
-);
+export let products: Product[] = seeds.map((seed) => make(seed, seed.id ? -1 : legacySeedIndex++));
 
 export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
 export const byGroup = (g: string, n = 8) =>
@@ -1619,36 +1615,26 @@ export const blogs = [
   },
 ];
 
-export const testimonials = [
+export const servicePromises = [
   {
-    name: "Priya Sharma",
-    city: "Bengaluru",
-    rating: 5,
-    text: "Every plant arrived healthy and well packed. The peace lily flowered within three weeks of delivery.",
+    title: "Nursery-grown plants",
+    text: "Plants are selected and checked at our nursery before they are prepared for dispatch.",
   },
   {
-    name: "Arun Menon",
-    city: "Kochi",
-    rating: 5,
-    text: "We source landscaping saplings in bulk. Pricing is transparent and the delivery coordination has been excellent.",
+    title: "Protective packaging",
+    text: "Roots, soil and foliage are secured to reduce movement and damage during delivery.",
   },
   {
-    name: "Ritika Jain",
-    city: "Jaipur",
-    rating: 4,
-    text: "Loved the balcony herb kit. The care card was genuinely useful for a first-time gardener like me.",
+    title: "Practical plant guidance",
+    text: "Product pages and care guidance help you choose plants suited to your space and routine.",
   },
   {
-    name: "Sandeep Rao",
-    city: "Hyderabad",
-    rating: 5,
-    text: "Ordered 200 office plants for our new floor. Verified, uniform quality and invoiced properly for GST.",
+    title: "Retail and wholesale support",
+    text: "Home gardeners and verified businesses can contact the nursery team for order assistance.",
   },
   {
-    name: "Neha Bhatt",
-    city: "Ahmedabad",
-    rating: 5,
-    text: "The snake plants are lush and the pots are far better quality than what I got locally.",
+    title: "Transparent catalogue",
+    text: "Published product details, prices and availability help you review an order before checkout.",
   },
 ];
 

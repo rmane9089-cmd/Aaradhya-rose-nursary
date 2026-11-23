@@ -9,9 +9,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { contact, faqs, images, products } from "@/data/catalog";
+import { contact, faqs, images } from "@/data/catalog";
+import { getRetailCatalog } from "@/server/catalog-actions";
 
 export const Route = createFileRoute("/wholesale/")({
+  loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
       { title: "Wholesale Plant Supply for Businesses — Aaradhya rose nursary" },
@@ -75,26 +77,32 @@ const steps = [
   "Coordinate Delivery",
 ];
 
-const wholesaleProducts = Array.from(
-  new Map(
-    products
-      .filter((product) => product.wholesale && product.inStock)
-      .map((product) => [product.slug, product]),
-  ).values(),
-).sort((a, b) =>
-  a.category === b.category
-    ? a.name.localeCompare(b.name)
-    : a.category.localeCompare(b.category),
-);
-
 function WholesalePage() {
+  const { products } = Route.useLoaderData();
+  const wholesaleProducts = Array.from(
+    new Map(
+      products
+        .filter((product) => product.wholesale && product.inStock)
+        .map((product) => [product.slug, product]),
+    ).values(),
+  ).sort((a, b) =>
+    a.category === b.category
+      ? a.name < b.name
+        ? -1
+        : a.name > b.name
+          ? 1
+          : 0
+      : a.category < b.category
+        ? -1
+        : a.category > b.category
+          ? 1
+          : 0,
+  );
+
   const submitEnquiry = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const selectedProducts = form
-      .getAll("products")
-      .map(String)
-      .filter(Boolean);
+    const selectedProducts = form.getAll("products").map(String).filter(Boolean);
     const requirements = String(form.get("requirements") ?? "").trim();
 
     if (selectedProducts.length === 0 && !requirements) {
@@ -116,7 +124,11 @@ function WholesalePage() {
       `Budget: ${form.get("budget") || "Not specified"}`,
     ].join("\n");
 
-    window.open(`${contact.whatsappHref}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `${contact.whatsappHref}?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   return (
@@ -143,6 +155,18 @@ function WholesalePage() {
             >
               Send Wholesale Enquiry
             </a>
+            <AppLink
+              to="/wholesale/login"
+              className="rounded-full border border-background/60 px-6 py-3 text-sm font-semibold text-background"
+            >
+              B2B Sign In
+            </AppLink>
+            <AppLink
+              to="/wholesale/register"
+              className="rounded-full bg-background/10 px-6 py-3 text-sm font-semibold text-background"
+            >
+              Create B2B Account
+            </AppLink>
           </div>
         </div>
       </section>
@@ -157,12 +181,10 @@ function WholesalePage() {
               Tell us what your business needs
             </h2>
             <p className="mt-4 text-sm leading-7 text-muted-foreground">
-              Fill in this short form and WhatsApp will open with your enquiry already prepared.
-              Our nursery team will reply with availability, bulk pricing and delivery details.
+              Fill in this short form and WhatsApp will open with your enquiry already prepared. Our
+              nursery team will reply with availability, bulk pricing and delivery details.
             </p>
-            <p className="mt-4 text-sm font-medium text-leaf-deep">
-              WhatsApp: {contact.whatsapp}
-            </p>
+            <p className="mt-4 text-sm font-medium text-leaf-deep">WhatsApp: {contact.whatsapp}</p>
           </div>
 
           <form
@@ -206,8 +228,12 @@ function WholesalePage() {
                 defaultValue=""
                 className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3 outline-none focus:border-primary"
               >
-                <option value="" disabled>Select business type</option>
-                {whoCan.map((type) => <option key={type}>{type}</option>)}
+                <option value="" disabled>
+                  Select business type
+                </option>
+                {whoCan.map((type) => (
+                  <option key={type}>{type}</option>
+                ))}
               </select>
             </label>
             <label className="text-sm font-medium sm:col-span-2">

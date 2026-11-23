@@ -1,13 +1,20 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/site/PageHeader";
 import { requestPasswordReset, resetB2bPassword } from "@/server/b2b-actions";
 
 export const Route = createFileRoute("/wholesale/reset-password")({
-  beforeLoad: () => {
-    throw redirect({ to: "/wholesale" });
-  },
+  head: () => ({
+    meta: [
+      { title: "Reset Wholesale Password" },
+      {
+        name: "description",
+        content: "Request or complete a secure wholesale account password reset.",
+      },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   validateSearch: (search: Record<string, unknown>) => ({
     token: typeof search["token"] === "string" ? search["token"] : "",
   }),
@@ -52,7 +59,7 @@ function ResetPasswordPage() {
         },
       });
       toast.success("Password changed. Please sign in.");
-      await navigate({ to: "/wholesale/login", search: {} });
+      await navigate({ to: "/wholesale/login", search: { registered: undefined } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Password reset failed.");
     } finally {

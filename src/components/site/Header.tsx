@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Heart, Menu, Search, ShoppingCart, User, X } from "lucide-react";
 import { AppLink } from "./AppLink";
-import logoHorizontal from "@/assets/aaradhya-logo-horizontal.png";
+import logoHorizontal from "@/assets/aaradhya-logo-horizontal.webp";
 import { brand, categoryPages, megaMenus, products } from "@/data/catalog";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -32,12 +32,53 @@ export function Header() {
     select: (s: { location: { pathname: string } }) => s.location.pathname,
   });
   const boxRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
     setOpenMenu(null);
     setQuery("");
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const trigger = menuTriggerRef.current;
+    document.body.style.overflow = "hidden";
+    mobileCloseRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !mobilePanelRef.current) return;
+      const focusable = Array.from(
+        mobilePanelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (!focusable.length) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      window.setTimeout(() => trigger?.focus(), 0);
+    };
+  }, [mobileOpen]);
 
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -144,7 +185,7 @@ export function Header() {
           <Link
             to="/cart"
             aria-label="Shopping cart"
-            className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-secondary"
+            className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-secondary"
           >
             <ShoppingCart size={19} />
             {cartCount > 0 ? (
@@ -154,14 +195,68 @@ export function Header() {
             ) : null}
           </Link>
           <button
+            ref={menuTriggerRef}
             type="button"
             aria-label="Open menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
             onClick={() => setMobileOpen(true)}
-            className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary lg:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary lg:hidden"
           >
             <Menu size={20} />
           </button>
         </div>
+      </div>
+
+      <div className="relative px-4 pb-3 sm:px-6 lg:hidden">
+        <form onSubmit={submitSearch} role="search" className="relative">
+          <label htmlFor="site-search-mobile" className="sr-only">
+            Search products
+          </label>
+          <input
+            id="site-search-mobile"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search plants, seeds and pots"
+            enterKeyHint="search"
+            className="h-11 w-full rounded-full border border-border bg-card pl-11 pr-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+          />
+          <Search
+            size={17}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+        </form>
+        {suggestions.items.length + suggestions.cats.length > 0 ? (
+          <div className="absolute left-4 right-4 top-[calc(100%-0.5rem)] z-50 max-h-[55vh] overflow-y-auto rounded-2xl border border-border bg-card py-1 shadow-lift sm:left-6 sm:right-6">
+            {suggestions.cats.map((category) => (
+              <AppLink
+                key={category.slug}
+                to={`/category/${category.slug}`}
+                className="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm hover:bg-secondary"
+              >
+                <Search size={14} className="text-muted-foreground" /> {category.title}
+                <span className="ml-auto text-xs text-muted-foreground">Category</span>
+              </AppLink>
+            ))}
+            {suggestions.items.map((product) => (
+              <Link
+                key={product.id}
+                to="/product/$slug"
+                params={{ slug: product.slug }}
+                className="flex min-h-11 items-center gap-3 px-4 py-2.5 text-sm hover:bg-secondary"
+              >
+                <img
+                  src={product.image}
+                  alt=""
+                  className="h-9 w-9 rounded-lg object-cover"
+                  loading="lazy"
+                />
+                <span className="min-w-0 truncate">{product.name}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{product.category}</span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <nav aria-label="Main" className="hidden border-t border-border bg-card lg:block">
@@ -216,17 +311,26 @@ export function Header() {
               <button
                 type="button"
                 aria-label="Close menu overlay"
+                tabIndex={-1}
                 className="absolute inset-0 bg-foreground/40"
                 onClick={() => setMobileOpen(false)}
               />
-              <div className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto bg-card p-5">
+              <div
+                id="mobile-navigation"
+                ref={mobilePanelRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mobile navigation"
+                className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto bg-card p-5"
+              >
                 <div className="mb-4 flex items-center justify-between">
                   <span className="font-display text-lg text-leaf-deep">{brand.name}</span>
                   <button
+                    ref={mobileCloseRef}
                     type="button"
                     aria-label="Close menu"
                     onClick={() => setMobileOpen(false)}
-                    className="grid h-9 w-9 place-items-center rounded-full hover:bg-secondary"
+                    className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary"
                   >
                     <X size={18} />
                   </button>
@@ -245,6 +349,35 @@ export function Header() {
                     className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                 </form>
+
+                {suggestions.items.length + suggestions.cats.length > 0 ? (
+                  <div className="mb-4 overflow-hidden rounded-2xl border border-border bg-background">
+                    {suggestions.cats.map((category) => (
+                      <AppLink
+                        key={category.slug}
+                        to={`/category/${category.slug}`}
+                        className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm hover:bg-secondary"
+                      >
+                        <Search size={14} /> {category.title}
+                      </AppLink>
+                    ))}
+                    {suggestions.items.map((product) => (
+                      <Link
+                        key={product.id}
+                        to="/product/$slug"
+                        params={{ slug: product.slug }}
+                        className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm hover:bg-secondary"
+                      >
+                        <img
+                          src={product.image}
+                          alt=""
+                          className="h-8 w-8 rounded-lg object-cover"
+                        />
+                        <span className="min-w-0 truncate">{product.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
 
                 <div className="mb-4 grid grid-cols-2 gap-2">
                   <AppLink

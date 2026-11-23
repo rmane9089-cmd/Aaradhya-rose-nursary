@@ -1,6 +1,4 @@
 import PDFDocument from "pdfkit";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { db } from "./db";
 
 const money = (value: number) =>
@@ -33,6 +31,7 @@ type PdfItem = {
 };
 
 export async function ensureQuotationPdf(quotationId: number) {
+  const businessGstNumber = process.env["BUSINESS_GST_NUMBER"]?.trim();
   const quotation = (await db
     .prepare(
       `SELECT q.*,c.full_name,c.business_name,c.mobile,c.email,c.business_address,c.city,c.state,c.pin_code,c.gst_number
@@ -43,17 +42,6 @@ export async function ensureQuotationPdf(quotationId: number) {
   const items = (await db
     .prepare("SELECT * FROM quotation_items WHERE quotation_id=? ORDER BY id")
     .all(quotationId)) as PdfItem[];
-  const pdfDir = join(process.cwd(), ".data", "quotations");
-  mkdirSync(pdfDir, { recursive: true });
-  const path = join(pdfDir, `${quotation.quotation_number}.pdf`);
-  if (quotation.pdf_path)
-    return {
-      quotation,
-      items,
-      path: String(quotation.pdf_path),
-      buffer: readFileSync(String(quotation.pdf_path)),
-    };
-
   const document = new PDFDocument({
     size: "A4",
     margin: 42,
@@ -89,7 +77,9 @@ export async function ensureQuotationPdf(quotationId: number) {
     .fontSize(9)
     .fillColor("#4d5f53")
     .text("Survey No. 42, Green Belt Road, Talegaon, Pune, Maharashtra 410507");
-  document.text("+91 77449 02148  |  rmane9089@gmail.com  |  GST: 27AAAAA0000A1Z5");
+  document.text(
+    `+91 77449 02148  |  rmane9089@gmail.com${businessGstNumber ? `  |  GST: ${businessGstNumber}` : ""}`,
+  );
   document
     .moveDown()
     .strokeColor("#1f5d3b")
@@ -191,7 +181,5 @@ export async function ensureQuotationPdf(quotationId: number) {
   }
   document.end();
   const buffer = await complete;
-  writeFileSync(path, buffer, { mode: 0o600 });
-  await db.prepare("UPDATE quotations SET pdf_path=? WHERE id=?").run(path, quotationId);
-  return { quotation, items, path, buffer };
+  return { quotation, items, buffer };
 }
