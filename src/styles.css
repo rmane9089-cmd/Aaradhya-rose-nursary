@@ -27,15 +27,6 @@
   }
 }
 
-@keyframes hero-drift {
-  from {
-    transform: scale(1.02);
-  }
-  to {
-    transform: scale(1.09);
-  }
-}
-
 @keyframes hero-copy-in {
   from {
     opacity: 0;
@@ -55,10 +46,6 @@
   45% {
     transform: scale(1.06);
   }
-}
-
-.hero-slide.is-active .hero-media {
-  animation: hero-drift 6s ease-out both;
 }
 
 .hero-slide.is-active .hero-copy > * {

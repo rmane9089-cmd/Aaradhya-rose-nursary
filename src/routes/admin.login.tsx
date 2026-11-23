@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { publicAuthenticationError } from "@/lib/public-auth-error";
 import { loginB2b } from "@/server/b2b-actions";
 
 export const Route = createFileRoute("/admin/login")({
@@ -29,7 +30,12 @@ function AdminLogin() {
       });
       await navigate({ to: "/admin" });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Login failed.");
+      toast.error(
+        publicAuthenticationError(
+          error,
+          "Sign-in is temporarily unavailable. Please try again later.",
+        ),
+      );
     } finally {
       setBusy(false);
     }

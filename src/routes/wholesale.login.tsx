@@ -4,6 +4,7 @@ import { LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/site/AppLink";
 import { PageHeader } from "@/components/site/PageHeader";
+import { publicAuthenticationError } from "@/lib/public-auth-error";
 import { loginB2b } from "@/server/b2b-actions";
 
 export const Route = createFileRoute("/wholesale/login")({
@@ -43,7 +44,12 @@ function LoginPage() {
       toast.success("Welcome to your wholesale account.");
       await navigate({ to: "/wholesale/dashboard" });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to log in.");
+      toast.error(
+        publicAuthenticationError(
+          error,
+          "Sign-in is temporarily unavailable. Please try again later.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -69,6 +75,7 @@ function LoginPage() {
             Email or mobile number
             <input
               name="identifier"
+              autoComplete="username"
               className="mt-1 h-11 w-full rounded-md border border-border bg-background px-3"
               required
             />
@@ -78,6 +85,7 @@ function LoginPage() {
             <input
               name="password"
               type="password"
+              autoComplete="current-password"
               className="mt-1 h-11 w-full rounded-md border border-border bg-background px-3"
               required
             />

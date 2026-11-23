@@ -15,9 +15,7 @@ const databaseCa = databaseCaPath ? readFileSync(databaseCaPath, "utf8") : undef
 export const isDatabaseConfigured = Boolean(databaseUrl);
 
 const databaseConfigurationError = () =>
-  new Error(
-    "DATABASE_URL is required for database-backed features. Configure it in the deployment environment.",
-  );
+  new Error("This service is temporarily unavailable. Please try again later.");
 
 const pool = databaseUrl
   ? mysql.createPool({

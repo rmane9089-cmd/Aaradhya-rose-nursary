@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/site/PageHeader";
+import { publicAuthenticationError } from "@/lib/public-auth-error";
 import { requestPasswordReset, resetB2bPassword } from "@/server/b2b-actions";
 
 export const Route = createFileRoute("/wholesale/reset-password")({
@@ -40,7 +41,12 @@ function ResetPasswordPage() {
         "If the account exists and reset email delivery is configured, instructions will be sent. Contact support if no email arrives.",
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to request a reset link.");
+      toast.error(
+        publicAuthenticationError(
+          error,
+          "Password reset is temporarily unavailable. Please contact support.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -61,7 +67,12 @@ function ResetPasswordPage() {
       toast.success("Password changed. Please sign in.");
       await navigate({ to: "/wholesale/login", search: { registered: undefined } });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Password reset failed.");
+      toast.error(
+        publicAuthenticationError(
+          error,
+          "Password reset could not be completed. Please request a new link.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -82,6 +93,7 @@ function ResetPasswordPage() {
               <input
                 name="password"
                 type="password"
+                autoComplete="new-password"
                 minLength={8}
                 className={inputClass}
                 required
@@ -92,6 +104,7 @@ function ResetPasswordPage() {
               <input
                 name="confirmPassword"
                 type="password"
+                autoComplete="new-password"
                 minLength={8}
                 className={inputClass}
                 required
@@ -108,7 +121,7 @@ function ResetPasswordPage() {
           <form onSubmit={request} className="border border-border bg-card p-6 shadow-soft">
             <label className="block text-sm">
               Registered email or mobile
-              <input name="identifier" className={inputClass} required />
+              <input name="identifier" autoComplete="username" className={inputClass} required />
             </label>
             <button
               disabled={busy}

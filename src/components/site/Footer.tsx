@@ -55,7 +55,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Follow us on ${label}`}
-                className="grid h-9 w-9 place-items-center rounded-full bg-primary-foreground/10 transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="grid h-11 w-11 place-items-center rounded-full bg-primary-foreground/10 transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 <Icon size={16} />
               </a>
@@ -69,11 +69,16 @@ export function Footer() {
           { title: "Customer Service", links: service },
         ].map((col) => (
           <div key={col.title}>
-            <h3 className="font-display text-base text-accent">{col.title}</h3>
+            <h2 className="font-display text-base font-semibold text-primary-foreground">
+              {col.title}
+            </h2>
             <ul className="mt-4 space-y-2 text-sm text-primary-foreground/75">
               {col.links.map(([label, to]) => (
                 <li key={to}>
-                  <AppLink to={to as string} className="transition-colors hover:text-accent">
+                  <AppLink
+                    to={to as string}
+                    className="inline-flex min-h-10 items-center transition-colors hover:text-accent"
+                  >
                     {label}
                   </AppLink>
                 </li>
@@ -83,7 +88,7 @@ export function Footer() {
         ))}
 
         <div>
-          <h3 className="font-display text-base text-accent">Reach Us</h3>
+          <h2 className="font-display text-base font-semibold text-primary-foreground">Reach Us</h2>
           <ul className="mt-4 space-y-3 text-sm text-primary-foreground/75">
             <li className="flex gap-2">
               <MapPin size={16} className="mt-0.5 shrink-0" /> {contact.address}

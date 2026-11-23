@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/site/PageHeader";
+import { publicAuthenticationError } from "@/lib/public-auth-error";
 import { loginRetailCustomer } from "@/server/retail-actions";
 
 export const Route = createFileRoute("/login")({
@@ -43,7 +44,12 @@ function RetailLoginPage() {
       toast.success("Welcome back.");
       await navigate({ to: destination });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to log in.");
+      toast.error(
+        publicAuthenticationError(
+          error,
+          "Sign-in is temporarily unavailable. Please try again later.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -111,7 +117,7 @@ function RetailLoginPage() {
           ) : null}
           <p className="mt-3 text-center text-xs text-muted-foreground">
             Wholesale buyer? Use the separate{" "}
-            <a href="/wholesale" className="text-primary hover:underline">
+            <a href="/wholesale" className="text-primary underline underline-offset-2">
               B2B enquiry
             </a>{" "}
             flow.

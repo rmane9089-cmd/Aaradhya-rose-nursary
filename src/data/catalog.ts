@@ -1,19 +1,23 @@
-import heroIndoor from "@/assets/hero-1.jpg";
-import heroWholesale from "@/assets/hero-2.jpg";
-import heroBalcony from "@/assets/hero-3.jpg";
-import heroSeasonal from "@/assets/hero-4.jpg";
+import heroIndoor from "@/assets/hero-1.webp";
+import heroIndoorMobile from "@/assets/hero-1-768.webp";
+import heroWholesale from "@/assets/hero-2.webp";
+import heroWholesaleMobile from "@/assets/hero-2-768.webp";
+import heroBalcony from "@/assets/hero-3.webp";
+import heroBalconyMobile from "@/assets/hero-3-768.webp";
+import heroSeasonal from "@/assets/hero-4.webp";
+import heroSeasonalMobile from "@/assets/hero-4-768.webp";
 import bannerSeasonal from "@/assets/banner-seasonal.jpg";
 import corporateImg from "@/assets/corporate.jpg";
 import aboutImg from "@/assets/about-nursery-v2.webp";
-import pIndoor from "@/assets/p-indoor.jpg";
-import pFlowering from "@/assets/p-flowering.jpg";
-import pSeeds from "@/assets/p-seeds.jpg";
-import pPots from "@/assets/p-pots.jpg";
-import pTools from "@/assets/p-tools.jpg";
-import pFertilizer from "@/assets/p-fertilizer.jpg";
-import pKit from "@/assets/p-kit.jpg";
-import pSnake from "@/assets/p-snake.jpg";
-import { indoorImages } from "@/assets/indoor-images";
+import pIndoor from "@/assets/p-indoor.webp";
+import pFlowering from "@/assets/p-flowering.webp";
+import pSeeds from "@/assets/p-seeds.webp";
+import pPots from "@/assets/p-pots.webp";
+import pTools from "@/assets/p-tools.webp";
+import pFertilizer from "@/assets/p-fertilizer.webp";
+import pKit from "@/assets/p-kit.webp";
+import pSnake from "@/assets/p-snake.webp";
+import { indoorImages } from "@/assets/indoor";
 import { newIndoorImages } from "@/assets/Indoor-webp";
 import { outdoorImages } from "@/assets/Outdoor-plants";
 
@@ -1779,6 +1783,7 @@ export const requirementShortcuts = [
 export const heroSlides = [
   {
     image: heroIndoor,
+    mobileImage: heroIndoorMobile,
     heading: "Bring Nature Closer to Your Home",
     sub: "Healthy plants, premium seeds and complete gardening essentials.",
     primary: { label: "Shop Plants", to: "/category/plants" },
@@ -1786,6 +1791,7 @@ export const heroSlides = [
   },
   {
     image: heroWholesale,
+    mobileImage: heroWholesaleMobile,
     heading: "Wholesale Plants at Business Prices",
     sub: "Bulk plants and nursery supplies for dealers, landscapers and businesses.",
     primary: { label: "Wholesale Enquiry", to: "/wholesale" },
@@ -1793,6 +1799,7 @@ export const heroSlides = [
   },
   {
     image: heroBalcony,
+    mobileImage: heroBalconyMobile,
     heading: "Grow Your Dream Garden",
     sub: "Discover quality plants, seeds, pots and gardening kits.",
     primary: { label: "Shop Now", to: "/category/all" },
@@ -1800,6 +1807,7 @@ export const heroSlides = [
   },
   {
     image: heroSeasonal,
+    mobileImage: heroSeasonalMobile,
     heading: "Seasonal Plants & Exclusive Offers",
     sub: "Explore new arrivals and special nursery collections.",
     primary: { label: "View Offers", to: "/category/offers" },

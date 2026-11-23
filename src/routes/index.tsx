@@ -19,6 +19,7 @@ import { ProductCarousel } from "@/components/site/ProductCarousel";
 import nurseryAboutSection from "@/assets/nursery-about-section.webp";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { AppLink } from "@/components/site/AppLink";
+import { absolutePublicUrl } from "@/lib/seo";
 import {
   Carousel,
   CarouselContent,
@@ -30,6 +31,7 @@ import {
 import {
   blogs,
   byCategory,
+  heroSlides,
   images,
   products,
   requirementShortcuts,
@@ -52,9 +54,25 @@ export const Route = createFileRoute("/")({
           "Healthy plants delivered safely across India. Retail and wholesale nursery supply.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
+      { property: "og:url", content: absolutePublicUrl("/") },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [
+      { rel: "canonical", href: absolutePublicUrl("/") },
+      {
+        rel: "preload",
+        as: "image",
+        href: heroSlides[0]!.mobileImage,
+        media: "(max-width: 768px)",
+        fetchPriority: "high",
+      },
+      {
+        rel: "preload",
+        as: "image",
+        href: heroSlides[0]!.image,
+        media: "(min-width: 769px)",
+        fetchPriority: "high",
+      },
+    ],
   }),
   component: Home,
 });

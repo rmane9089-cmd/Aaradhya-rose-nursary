@@ -42,6 +42,10 @@ function jsonArray(value: unknown): string[] {
   }
 }
 
+const bundledBySlug = new Map(bundledProducts.map((product) => [product.slug, product]));
+const isSourceOnlyImage = (path: string) =>
+  /^(?:\/src\/|src\/|@\/|\.\.?\/src\/)/i.test(path.trim());
+
 export const getRetailCatalog = createServerFn({ method: "GET" }).handler(async () => {
   if (!isDatabaseConfigured) return bundledCatalog();
 
@@ -83,8 +87,15 @@ export const getRetailCatalog = createServerFn({ method: "GET" }).handler(async 
     offerProductMap.set(Number(item.offer_id), set);
   }
   const products: Product[] = rows.map((row) => {
-    const gallery = imageMap.get(Number(row.id)) ?? [];
-    if (!gallery.length && row.image) gallery.push(String(row.image));
+    const bundledProduct = bundledBySlug.get(String(row.slug));
+    const storedGallery = imageMap.get(Number(row.id)) ?? [];
+    if (!storedGallery.length && row.image) storedGallery.push(String(row.image));
+    const gallery = storedGallery.map((path, index) =>
+      isSourceOnlyImage(path)
+        ? bundledProduct?.gallery[index] || bundledProduct?.image || ""
+        : path,
+    );
+    if (!gallery.length && bundledProduct?.image) gallery.push(...bundledProduct.gallery);
     const groups = jsonArray(row.product_groups);
     if (row.featured && !groups.includes("bestsellers")) groups.push("bestsellers");
     if (row.is_new && !groups.includes("new")) groups.push("new");

@@ -6,16 +6,39 @@ import { cn } from "@/lib/utils";
 
 export function HeroSlider() {
   const [index, setIndex] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
   const touchX = useRef<number | null>(null);
   const total = heroSlides.length;
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % total), 5000);
-    return () => clearInterval(t);
+    let interval: number | undefined;
+    const delay = window.setTimeout(() => {
+      interval = window.setInterval(
+        () =>
+          setIndex((i) => {
+            const next = (i + 1) % total;
+            setLoadedSlides((loaded) => new Set(loaded).add(next));
+            return next;
+          }),
+        7000,
+      );
+    }, 12_000);
+    return () => {
+      window.clearTimeout(delay);
+      if (interval !== undefined) window.clearInterval(interval);
+    };
   }, [total]);
 
-  const go = (dir: number) => setIndex((i) => (i + dir + total) % total);
+  const selectSlide = (next: number) => {
+    setLoadedSlides((loaded) => new Set(loaded).add(next));
+    setIndex(next);
+  };
+
+  const go = (dir: number) => {
+    const next = (index + dir + total) % total;
+    selectSlide(next);
+  };
 
   return (
     <section
@@ -41,14 +64,19 @@ export function HeroSlider() {
           )}
           aria-hidden={i !== index}
         >
-          <img
-            src={s.image}
-            alt={s.heading}
-            width={1600}
-            height={900}
-            loading={i === 0 ? "eager" : "lazy"}
-            className="hero-media absolute inset-0 z-0 h-full w-full object-cover"
-          />
+          {loadedSlides.has(i) && (
+            <img
+              src={s.image}
+              srcSet={`${s.mobileImage} 768w, ${s.image} 1600w`}
+              sizes="100vw"
+              alt={s.heading}
+              width={1600}
+              height={900}
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "auto"}
+              className="hero-media absolute inset-0 z-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 z-10 bg-gradient-to-r from-foreground/80 via-foreground/55 to-foreground/10" />
           <div className="absolute inset-0 z-20">
             <div className="mx-auto flex h-full max-w-7xl flex-col justify-center px-6 sm:px-10 lg:px-8">
@@ -69,12 +97,14 @@ export function HeroSlider() {
                 <div className="mt-7 flex flex-wrap gap-3">
                   <AppLink
                     to={s.primary.to}
+                    tabIndex={i === index ? 0 : -1}
                     className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lift transition-transform hover:scale-[1.03]"
                   >
                     {s.primary.label}
                   </AppLink>
                   <AppLink
                     to={s.secondary.to}
+                    tabIndex={i === index ? 0 : -1}
                     className="rounded-full border border-background/60 px-6 py-3 text-sm font-medium text-background transition-colors hover:bg-background/15"
                   >
                     {s.secondary.label}
@@ -109,7 +139,7 @@ export function HeroSlider() {
             key={s.heading}
             type="button"
             aria-label={`Go to slide ${i + 1}`}
-            onClick={() => setIndex(i)}
+            onClick={() => selectSlide(i)}
             className="grid h-11 w-11 place-items-center rounded-full"
           >
             <span

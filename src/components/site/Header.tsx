@@ -159,7 +159,7 @@ export function Header() {
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <AppLink
             to="/wholesale"
-            className="hidden h-10 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/85 sm:inline-flex"
+            className="hidden h-10 items-center justify-center rounded-full bg-leaf-deep px-4 text-sm font-semibold text-background transition-colors hover:bg-primary sm:inline-flex"
           >
             Wholesale Enquiry
           </AppLink>
@@ -388,7 +388,7 @@ export function Header() {
                   </AppLink>
                   <AppLink
                     to="/wholesale"
-                    className="block rounded-full bg-accent px-3 py-2.5 text-center text-sm font-semibold text-accent-foreground"
+                    className="block rounded-full bg-leaf-deep px-3 py-2.5 text-center text-sm font-semibold text-background"
                   >
                     Wholesale Enquiry
                   </AppLink>

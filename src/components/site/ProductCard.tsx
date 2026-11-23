@@ -19,6 +19,7 @@ export function ProductCard({
   const [size, setSize] = useState(product.potSize);
   const [quick, setQuick] = useState(false);
   const [added, setAdded] = useState(false);
+  const [hoverImageReady, setHoverImageReady] = useState(false);
   const confirmationTimer = useRef<number | undefined>(undefined);
   const price = priceOf(product);
   const discount = product.mrp > 0 ? Math.round(((product.mrp - price) / product.mrp) * 100) : 0;
@@ -39,6 +40,8 @@ export function ProductCard({
   return (
     <>
       <article
+        onMouseEnter={() => setHoverImageReady(true)}
+        onFocusCapture={() => setHoverImageReady(true)}
         className={cn(
           "group h-full overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift",
           view === "list"
@@ -69,18 +72,20 @@ export function ProductCard({
                 view === "list" ? "aspect-square sm:h-full sm:aspect-auto" : "aspect-square",
               )}
             />
-            <img
-              src={product.hoverImage}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              width={800}
-              height={800}
-              className={cn(
-                "absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition-all duration-700 group-hover:scale-100 group-hover:opacity-100",
-                view === "grid" && "aspect-square",
-              )}
-            />
+            {hoverImageReady && product.hoverImage !== product.image ? (
+              <img
+                src={product.hoverImage}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                width={800}
+                height={800}
+                className={cn(
+                  "absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition-all duration-700 group-hover:scale-100 group-hover:opacity-100",
+                  view === "grid" && "aspect-square",
+                )}
+              />
+            ) : null}
           </Link>
 
           <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5">
