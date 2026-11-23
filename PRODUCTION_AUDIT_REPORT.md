@@ -1,6 +1,6 @@
 # Production Readiness Audit
 
-Audit date: 23 November 2026 (Asia/Calcutta)  
+Audit date: 23 November 2026 (Asia/Calcutta)
 Decision: **NOT READY**
 
 ## Executive summary
