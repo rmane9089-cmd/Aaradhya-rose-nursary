@@ -11,19 +11,30 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { getProduct, products, replaceCatalogData } from "@/data/catalog";
-import { getRetailCatalog } from "@/server/catalog-actions";
+import { getProductCatalog } from "@/server/catalog-actions";
 import { inr, useStore } from "@/lib/store";
 import { toast } from "sonner";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params }: { params: { slug: string } }) => {
-    const catalog = await getRetailCatalog();
+    const catalog = await getProductCatalog({ data: { slug: params.slug } });
     replaceCatalogData(catalog.products, catalog.categories);
     const p = getProduct(params.slug);
     if (!p) throw notFound();
-    return { name: p.name, description: p.description, slug: p.slug };
+    return {
+      catalog,
+      name: p.name,
+      description: p.description,
+      slug: p.slug,
+      image: p.gallery[0] || p.image,
+    };
   },
-  head: ({ loaderData }: { loaderData?: { name: string; description: string; slug: string } }) => {
+  head: ({
+    loaderData,
+  }: {
+    loaderData?: { name: string; description: string; slug: string; image: string };
+  }) => {
     const title = loaderData
       ? `${loaderData.name} — Aaradhya rose nursary`
       : "Product — Aaradhya rose nursary";
@@ -35,15 +46,33 @@ export const Route = createFileRoute("/product/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: desc.slice(0, 155) },
         { property: "og:type", content: "product" },
-        { property: "og:url", content: `/product/${loaderData?.slug ?? ""}` },
+        {
+          property: "og:url",
+          content: absolutePublicUrl(`/product/${loaderData?.slug ?? ""}`),
+        },
+        ...(loaderData?.image
+          ? [{ property: "og:image", content: absolutePublicUrl(loaderData.image) }]
+          : []),
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc.slice(0, 155) },
+        ...(loaderData?.image
+          ? [{ name: "twitter:image", content: absolutePublicUrl(loaderData.image) }]
+          : []),
       ],
-      links: [{ rel: "canonical", href: `/product/${loaderData?.slug ?? ""}` }],
+      links: [
+        {
+          rel: "canonical",
+          href: absolutePublicUrl(`/product/${loaderData?.slug ?? ""}`),
+        },
+      ],
     };
   },
   component: ProductPage,
 });
 
 function ProductPage() {
+  const { catalog } = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const { slug } = Route.useParams();
   const navigate = useNavigate();
   const product = getProduct(slug);

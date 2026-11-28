@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import { contact, faqs, images } from "@/data/catalog";
 import { getRetailCatalog } from "@/server/catalog-actions";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/wholesale/")({
   loader: () => getRetailCatalog(),
@@ -28,9 +29,9 @@ export const Route = createFileRoute("/wholesale/")({
         content: "Business pricing on bulk plants and nursery supplies across India.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/wholesale" },
+      { property: "og:url", content: absolutePublicUrl("/wholesale") },
     ],
-    links: [{ rel: "canonical", href: "/wholesale" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/wholesale") }],
   }),
   component: WholesalePage,
 });

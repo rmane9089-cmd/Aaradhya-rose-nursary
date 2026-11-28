@@ -10,7 +10,23 @@ function image(filename: string) {
 }
 
 export const replacementIndoorImages = {
-  pinstripeAglaonema: [image("01-striped-green-plant.webp"), image("01_pinstripe_aglaonema.webp")],
+  aglaonemaEllen: [image("card-aglaonema-ellen.webp")],
+  aglaonemaSilverLine: [image("card-aglaonema-silver-line.webp")],
+  aglaonemaSuperWhite: [image("card-aglaonema-super-white.webp")],
+  anthuriumJenmanii: [image("card-anthurium-jenmanii.webp")],
+  birdNestFern: [image("card-bird-nest-fern.webp")],
+  calatheaMunjentha: [image("card-calathea-munjentha.webp")],
+  calatheaRoseopicta: [image("card-calathea-roseopicta.webp")],
+  calatheaRufibarba: [image("card-calathea-rufibarba.webp")],
+  calatheaSilver: [image("card-calathea-silver.webp")],
+  dieffenbachiaDumbCane: [image("card-dieffenbachia-dumb-cane.webp")],
+  dracaenaCompacta: [image("card-dracaena-compacta.webp")],
+  goldenHomalomena: [image("card-golden-homalomena.webp")],
+  sansevieria: [image("card-sansevieria.webp")],
+  variegatedPinkRubber: [image("card-variegated-pink-rubber.webp")],
+  variegatedWhiteRubber: [image("card-variegated-white-rubber.webp")],
+  calatheaZebrina: [image("01-striped-green-plant.webp")],
+  philodendronBirkin: [image("01_pinstripe_aglaonema.webp")],
   redAglaonema: [image("02-red-aglaonema.webp"), image("02_red_aglaonema.webp")],
   pinkAglaonema: [
     image("03-pink-green-aglaonema.webp"),

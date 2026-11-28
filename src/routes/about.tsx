@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { images } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/about")({
         content: "Learn about our nursery, growing practices and plant expertise.",
       },
     ],
-    links: [{ rel: "canonical", href: "/about" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/about") }],
   }),
   component: AboutPage,
 });

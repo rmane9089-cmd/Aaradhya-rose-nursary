@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/privacy-policy")({
         content: "How Aaradhya rose nursary collects, uses and protects your data.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/privacy-policy" },
+      { property: "og:url", content: absolutePublicUrl("/privacy-policy") },
     ],
-    links: [{ rel: "canonical", href: "/privacy-policy" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/privacy-policy") }],
   }),
   component: PrivacyPolicy,
 });

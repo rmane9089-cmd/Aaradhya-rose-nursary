@@ -13,6 +13,7 @@ import {
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
 import { services } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/services")({
   head: () => ({
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/services")({
         content: "Nursery services for homes, businesses and institutions.",
       },
     ],
-    links: [{ rel: "canonical", href: "/services" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/services") }],
   }),
   component: ServicesPage,
 });

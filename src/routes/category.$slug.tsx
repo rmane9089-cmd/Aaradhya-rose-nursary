@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ProductListing } from "@/components/site/ProductListing";
 import { getCategory, images, products, replaceCatalogData } from "@/data/catalog";
 import { getRetailCatalog } from "@/server/catalog-actions";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/category/$slug")({
   loader: async ({ params }: { params: { slug: string } }) => {
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/category/$slug")({
     replaceCatalogData(catalog.products, catalog.categories);
     const cat = getCategory(params.slug);
     if (!cat) throw notFound();
-    return { title: cat.title, blurb: cat.blurb, slug: cat.slug };
+    return { catalog, title: cat.title, blurb: cat.blurb, slug: cat.slug };
   },
   head: ({ loaderData }: { loaderData?: { title: string; blurb: string; slug: string } }) => {
     const title = loaderData
@@ -23,15 +24,25 @@ export const Route = createFileRoute("/category/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `/category/${loaderData?.slug ?? ""}` },
+        {
+          property: "og:url",
+          content: absolutePublicUrl(`/category/${loaderData?.slug ?? ""}`),
+        },
       ],
-      links: [{ rel: "canonical", href: `/category/${loaderData?.slug ?? ""}` }],
+      links: [
+        {
+          rel: "canonical",
+          href: absolutePublicUrl(`/category/${loaderData?.slug ?? ""}`),
+        },
+      ],
     };
   },
   component: CategoryPage,
 });
 
 function CategoryPage() {
+  const { catalog } = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const { slug } = Route.useParams();
   const cat = getCategory(slug);
   if (!cat) return null;

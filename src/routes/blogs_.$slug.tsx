@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AppLink } from "@/components/site/AppLink";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { blogs } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/blogs_/$slug")({
   loader: ({ params }) => {
@@ -21,9 +22,17 @@ export const Route = createFileRoute("/blogs_/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "article" },
-        { property: "og:url", content: `/blogs/${loaderData?.slug ?? ""}` },
+        {
+          property: "og:url",
+          content: absolutePublicUrl(`/blogs/${loaderData?.slug ?? ""}`),
+        },
       ],
-      links: [{ rel: "canonical", href: `/blogs/${loaderData?.slug ?? ""}` }],
+      links: [
+        {
+          rel: "canonical",
+          href: absolutePublicUrl(`/blogs/${loaderData?.slug ?? ""}`),
+        },
+      ],
     };
   },
   component: BlogPostPage,

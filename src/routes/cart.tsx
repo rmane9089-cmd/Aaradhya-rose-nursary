@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Gift, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
-import { getProduct } from "@/data/catalog";
+import { getProduct, replaceCatalogData } from "@/data/catalog";
 import { inr, useStore } from "@/lib/store";
+import { getRetailCatalog } from "@/server/catalog-actions";
 
 export const Route = createFileRoute("/cart")({
+  loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
       { title: "Your Cart — Aaradhya rose nursary" },
@@ -22,6 +24,8 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
+  const catalog = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const { cart, setQty, removeFromCart, subtotal, plantOfferDiscount, toggleWishlist, priceOf } =
     useStore();
   const adjustedSubtotal = subtotal - plantOfferDiscount;

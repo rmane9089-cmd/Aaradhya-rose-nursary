@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/cancellation-policy")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/cancellation-policy")({
         content: "How to cancel or amend a retail or wholesale nursery order.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/cancellation-policy" },
+      { property: "og:url", content: absolutePublicUrl("/cancellation-policy") },
     ],
-    links: [{ rel: "canonical", href: "/cancellation-policy" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/cancellation-policy") }],
   }),
   component: CancellationPolicy,
 });

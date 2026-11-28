@@ -8,11 +8,17 @@ import {
   getCheckoutConfiguration,
   getRetailSession,
 } from "@/server/retail-actions";
+import { getRetailCatalog } from "@/server/catalog-actions";
+import { replaceCatalogData } from "@/data/catalog";
 
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
-    const [session, config] = await Promise.all([getRetailSession(), getCheckoutConfiguration()]);
-    return { session, config };
+    const [session, config, catalog] = await Promise.all([
+      getRetailSession(),
+      getCheckoutConfiguration(),
+      getRetailCatalog(),
+    ]);
+    return { session, config, catalog };
   },
   head: () => ({
     meta: [
@@ -37,7 +43,8 @@ type OrderResult = {
 };
 
 function Checkout() {
-  const { session, config } = Route.useLoaderData();
+  const { session, config, catalog } = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const { subtotal, plantOfferDiscount, cart, clearCart } = useStore();
   const [shippingMethod, setShippingMethod] = useState<"standard" | "express">("standard");
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cod">(

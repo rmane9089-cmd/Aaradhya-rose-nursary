@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { db, isDatabaseConfigured } from "./db";
 import { products as bundledProducts, type Product } from "@/data/catalog";
 
@@ -46,7 +47,7 @@ const bundledBySlug = new Map(bundledProducts.map((product) => [product.slug, pr
 const isSourceOnlyImage = (path: string) =>
   /^(?:\/src\/|src\/|@\/|\.\.?\/src\/)/i.test(path.trim());
 
-export const getRetailCatalog = createServerFn({ method: "GET" }).handler(async () => {
+async function loadRetailCatalog() {
   if (!isDatabaseConfigured) return bundledCatalog();
 
   const [rows, imageRows, categories, offers, offerProducts] = await Promise.all([
@@ -90,6 +91,7 @@ export const getRetailCatalog = createServerFn({ method: "GET" }).handler(async 
     const bundledProduct = bundledBySlug.get(String(row.slug));
     const storedGallery = imageMap.get(Number(row.id)) ?? [];
     if (!storedGallery.length && row.image) storedGallery.push(String(row.image));
+    const usesBundledImages = storedGallery.some(isSourceOnlyImage) || !storedGallery.length;
     const gallery = storedGallery.map((path, index) =>
       isSourceOnlyImage(path)
         ? bundledProduct?.gallery[index] || bundledProduct?.image || ""
@@ -117,8 +119,15 @@ export const getRetailCatalog = createServerFn({ method: "GET" }).handler(async 
       moq: Number(row.minimum_quantity),
       rating: Number(row.rating || 0),
       reviews: Number(row.review_count || 0),
-      image: gallery[0] || String(row.image || ""),
-      hoverImage: gallery[1] || gallery[0] || String(row.image || ""),
+      image:
+        (usesBundledImages ? bundledProduct?.image : undefined) ||
+        gallery[0] ||
+        String(row.image || ""),
+      hoverImage:
+        (usesBundledImages ? bundledProduct?.hoverImage : undefined) ||
+        gallery[1] ||
+        gallery[0] ||
+        String(row.image || ""),
       gallery,
       isClientProduct: gallery.length > 1,
       inStock: Number(row.stock) > 0,
@@ -154,4 +163,59 @@ export const getRetailCatalog = createServerFn({ method: "GET" }).handler(async 
       sortOrder: Number(category.sort_order),
     })),
   };
+}
+
+function uniqueProducts(items: Product[]) {
+  return [...new Map(items.map((product) => [product.slug, product])).values()];
+}
+
+export const getRetailCatalog = createServerFn({ method: "GET" }).handler(loadRetailCatalog);
+
+export type ProductSearchItem = Pick<Product, "id" | "slug" | "name" | "category" | "image">;
+
+export const getCatalogSearchIndex = createServerFn({ method: "GET" }).handler(async () => {
+  const catalog = await loadRetailCatalog();
+  return catalog.products.map(({ id, slug, name, category, image }) => ({
+    id,
+    slug,
+    name,
+    category,
+    image,
+  })) satisfies ProductSearchItem[];
 });
+
+export const getHomeCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  const catalog = await loadRetailCatalog();
+  const indoor = catalog.products.filter((product) => product.categorySlug === "indoor-plants");
+  const outdoor = catalog.products.filter((product) => product.categorySlug === "outdoor-plants");
+  const offer = catalog.products.find((product) => product.offerId);
+  return {
+    ...catalog,
+    products: uniqueProducts([
+      ...indoor.slice(0, 4),
+      ...outdoor.slice(0, 4),
+      ...(offer ? [offer] : []),
+    ]),
+  };
+});
+
+export const getProductCatalog = createServerFn({ method: "GET" })
+  .validator(z.object({ slug: z.string().trim().min(1).max(180) }))
+  .handler(async ({ data }) => {
+    const catalog = await loadRetailCatalog();
+    const selected = catalog.products.find((product) => product.slug === data.slug);
+    if (!selected) return { ...catalog, products: [] };
+    const similar = catalog.products
+      .filter(
+        (product) =>
+          product.categorySlug === selected.categorySlug && product.slug !== selected.slug,
+      )
+      .slice(0, 8);
+    const essentials = catalog.products
+      .filter((product) => product.groups.includes("essentials"))
+      .slice(0, 3);
+    return {
+      ...catalog,
+      products: uniqueProducts([selected, ...similar, ...essentials]),
+    };
+  });

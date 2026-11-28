@@ -7,6 +7,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { faqs } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/faqs")({
   head: () => ({
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/faqs")({
         content: "Answers about ordering, delivery, plant care and wholesale purchases.",
       },
     ],
-    links: [{ rel: "canonical", href: "/faqs" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/faqs") }],
   }),
   component: FaqPage,
 });

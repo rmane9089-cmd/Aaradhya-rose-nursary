@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppLink } from "@/components/site/AppLink";
 import { PageHeader } from "@/components/site/PageHeader";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/bulk-quote")({
   head: () => ({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/bulk-quote")({
         content: "Request pricing for landscaping, corporate and bulk plant orders.",
       },
     ],
-    links: [{ rel: "canonical", href: "/bulk-quote" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/bulk-quote") }],
   }),
   component: BulkQuotePage,
 });

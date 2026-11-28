@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { ProductCard } from "@/components/site/ProductCard";
 import { AppLink } from "@/components/site/AppLink";
-import { getProduct } from "@/data/catalog";
+import { getProduct, replaceCatalogData } from "@/data/catalog";
 import { useStore } from "@/lib/store";
+import { getRetailCatalog } from "@/server/catalog-actions";
 
 export const Route = createFileRoute("/wishlist")({
+  loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
       { title: "Wishlist — Aaradhya rose nursary" },
@@ -19,6 +21,8 @@ export const Route = createFileRoute("/wishlist")({
 });
 
 function WishlistPage() {
+  const catalog = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const { wishlist } = useStore();
   const items = wishlist.map(getProduct).filter(Boolean);
 

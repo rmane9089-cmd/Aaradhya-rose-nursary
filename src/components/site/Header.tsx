@@ -4,9 +4,10 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Heart, Menu, Search, ShoppingCart, User, X } from "lucide-react";
 import { AppLink } from "./AppLink";
 import logoHorizontal from "@/assets/aaradhya-logo-horizontal.webp";
-import { brand, categoryPages, megaMenus, products } from "@/data/catalog";
+import { brand, categoryPages, megaMenus } from "@/data/catalog";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import type { ProductSearchItem } from "@/server/catalog-actions";
 
 const navLinks = [
   { label: "Home", to: "/" },
@@ -21,7 +22,7 @@ const navLinks = [
   { label: "Contact Us", to: "/contact" },
 ];
 
-export function Header() {
+export function Header({ searchProducts }: { searchProducts: ProductSearchItem[] }) {
   const { cartCount, wishlist } = useStore();
   const [query, setQuery] = useState("");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -84,10 +85,10 @@ export function Header() {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return { items: [], cats: [] };
     return {
-      items: products.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 5),
+      items: searchProducts.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 5),
       cats: categoryPages.filter((c) => c.title.toLowerCase().includes(q)).slice(0, 3),
     };
-  }, [query]);
+  }, [query, searchProducts]);
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,6 +103,8 @@ export function Header() {
           <img
             src={logoHorizontal}
             alt={`${brand.name} — ${brand.tagline}`}
+            width={480}
+            height={160}
             className="h-12 w-auto max-w-[190px] object-contain sm:h-14 sm:max-w-[240px]"
           />
         </Link>

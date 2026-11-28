@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/shipping-policy")({
   head: () => ({
@@ -13,9 +14,9 @@ export const Route = createFileRoute("/shipping-policy")({
         content: "How we pack and deliver plants safely across India.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/shipping-policy" },
+      { property: "og:url", content: absolutePublicUrl("/shipping-policy") },
     ],
-    links: [{ rel: "canonical", href: "/shipping-policy" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/shipping-policy") }],
   }),
   component: ShippingPolicy,
 });

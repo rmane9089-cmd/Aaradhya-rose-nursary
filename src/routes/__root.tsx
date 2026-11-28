@@ -18,8 +18,10 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { FloatingActions } from "@/components/site/FloatingActions";
 import { Chatbot } from "@/components/site/Chatbot";
-import { getRetailCatalog } from "@/server/catalog-actions";
-import { replaceCatalogData } from "@/data/catalog";
+import { getCatalogSearchIndex } from "@/server/catalog-actions";
+import { brand, contact } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
+import logoHorizontal from "@/assets/aaradhya-logo-horizontal.webp";
 
 function NotFoundComponent() {
   return (
@@ -84,7 +86,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: () => getRetailCatalog(),
+  loader: () => getCatalogSearchIndex(),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -100,7 +102,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Aaradhya rose nursary" },
       { property: "og:description", content: "Retail and wholesale plant nursery in India." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: absolutePublicUrl(logoHorizontal) },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: absolutePublicUrl(logoHorizontal) },
     ],
     links: [
       {
@@ -121,8 +125,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
-          name: "Aaradhya rose nursary",
+          name: brand.name,
           description: "Retail and wholesale plant nursery in India.",
+          url: absolutePublicUrl("/"),
+          logo: absolutePublicUrl(logoHorizontal),
+          email: contact.email,
+          telephone: contact.phone,
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: contact.address,
+            addressCountry: "IN",
+          },
+          contactPoint: {
+            "@type": "ContactPoint",
+            telephone: contact.phone,
+            contactType: "customer service",
+            areaServed: "IN",
+            availableLanguage: ["English", "Hindi", "Marathi"],
+          },
+          sameAs: [contact.instagramHref, contact.facebookHref],
         }),
       },
     ],
@@ -149,15 +170,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const catalog = Route.useLoaderData();
-  replaceCatalogData(catalog.products, catalog.categories);
+  const searchProducts = Route.useLoaderData();
 
   return (
     <QueryClientProvider client={queryClient}>
       <StoreProvider>
         <div className="flex min-h-screen flex-col pb-12 md:pb-0">
           <AnnouncementBar />
-          <Header />
+          <Header searchProducts={searchProducts} />
           <main className="flex-1">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/terms")({
         content: "The terms that govern the use of the Aaradhya rose nursary website and services.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/terms" },
+      { property: "og:url", content: absolutePublicUrl("/terms") },
     ],
-    links: [{ rel: "canonical", href: "/terms" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/terms") }],
   }),
   component: Terms,
 });

@@ -34,11 +34,14 @@ import {
   heroSlides,
   images,
   products,
+  replaceCatalogData,
   requirementShortcuts,
   servicePromises,
 } from "@/data/catalog";
+import { getHomeCatalog } from "@/server/catalog-actions";
 
 export const Route = createFileRoute("/")({
+  loader: () => getHomeCatalog(),
   head: () => ({
     meta: [
       { title: "Aaradhya rose nursary — Buy Plants, Seeds & Garden Supplies" },
@@ -55,6 +58,8 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absolutePublicUrl("/") },
+      { property: "og:image", content: absolutePublicUrl(heroSlides[0]!.image) },
+      { name: "twitter:image", content: absolutePublicUrl(heroSlides[0]!.image) },
     ],
     links: [
       { rel: "canonical", href: absolutePublicUrl("/") },
@@ -78,6 +83,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const catalog = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const [reviewsApi, setReviewsApi] = useState<CarouselApi>();
   const [reviewsPaused, setReviewsPaused] = useState(false);
   const setReviewsCarouselApi = useCallback((api: CarouselApi) => setReviewsApi(api), []);

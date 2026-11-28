@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppLink } from "@/components/site/AppLink";
 import { PageHeader } from "@/components/site/PageHeader";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/sitemap")({
   head: () => ({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/sitemap")({
         content: "Browse the main shopping, wholesale and customer-service pages.",
       },
     ],
-    links: [{ rel: "canonical", href: "/sitemap" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/sitemap") }],
   }),
   component: SitemapPage,
 });

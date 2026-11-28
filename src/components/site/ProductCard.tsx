@@ -68,7 +68,8 @@ export function ProductCard({
               width={800}
               height={800}
               className={cn(
-                "w-full object-cover transition-all duration-700 group-hover:scale-[1.03] group-hover:opacity-0",
+                "w-full object-cover transition-all duration-700 group-hover:scale-[1.03]",
+                product.hoverImage !== product.image && "group-hover:opacity-0",
                 view === "list" ? "aspect-square sm:h-full sm:aspect-auto" : "aspect-square",
               )}
             />

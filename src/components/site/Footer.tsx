@@ -30,21 +30,23 @@ const service = [
 
 export function Footer() {
   return (
-    <footer className="mt-16 bg-leaf-deep text-primary-foreground">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-5 lg:px-8">
+    <footer className="mt-12 bg-leaf-deep text-primary-foreground">
+      <div className="mx-auto grid max-w-7xl gap-7 px-4 py-8 sm:px-6 lg:grid-cols-5 lg:gap-8 lg:px-8 lg:py-9">
         <div className="lg:col-span-1">
-          <div className="w-fit rounded-xl bg-card px-3 py-2">
+          <div className="w-fit rounded-lg bg-card px-2.5 py-1.5">
             <img
               src={logoHorizontal}
               alt={`${brand.name} — ${brand.tagline}`}
-              className="h-14 w-auto max-w-[230px] object-contain"
+              width={480}
+              height={160}
+              className="h-10 w-auto max-w-[190px] object-contain"
             />
           </div>
-          <p className="mt-4 text-sm text-primary-foreground/75">
+          <p className="mt-3 max-w-[240px] text-xs leading-5 text-primary-foreground/75">
             A Pune-based nursery growing healthy plants for Indian homes, gardens and businesses
             since 2009.
           </p>
-          <div className="mt-5 flex gap-2">
+          <div className="mt-3 flex gap-2">
             {[
               { Icon: Instagram, href: contact.instagramHref, label: "Instagram" },
               { Icon: Facebook, href: contact.facebookHref, label: "Facebook" },
@@ -55,7 +57,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Follow us on ${label}`}
-                className="grid h-11 w-11 place-items-center rounded-full bg-primary-foreground/10 transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="grid h-9 w-9 place-items-center rounded-full bg-primary-foreground/10 transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 <Icon size={16} />
               </a>
@@ -69,15 +71,15 @@ export function Footer() {
           { title: "Customer Service", links: service },
         ].map((col) => (
           <div key={col.title}>
-            <h2 className="font-display text-base font-semibold text-primary-foreground">
+            <h2 className="font-display text-sm font-semibold text-primary-foreground">
               {col.title}
             </h2>
-            <ul className="mt-4 space-y-2 text-sm text-primary-foreground/75">
+            <ul className="mt-2 space-y-0.5 text-xs text-primary-foreground/75">
               {col.links.map(([label, to]) => (
                 <li key={to}>
                   <AppLink
                     to={to as string}
-                    className="inline-flex min-h-10 items-center transition-colors hover:text-accent"
+                    className="inline-flex min-h-8 items-center transition-colors hover:text-accent"
                   >
                     {label}
                   </AppLink>
@@ -88,8 +90,8 @@ export function Footer() {
         ))}
 
         <div>
-          <h2 className="font-display text-base font-semibold text-primary-foreground">Reach Us</h2>
-          <ul className="mt-4 space-y-3 text-sm text-primary-foreground/75">
+          <h2 className="font-display text-sm font-semibold text-primary-foreground">Reach Us</h2>
+          <ul className="mt-2 space-y-2 text-xs leading-5 text-primary-foreground/75">
             <li className="flex gap-2">
               <MapPin size={16} className="mt-0.5 shrink-0" /> {contact.address}
             </li>
@@ -118,7 +120,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-primary-foreground/15">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-xs text-primary-foreground/70 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 text-[11px] text-primary-foreground/70 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
             {["UPI", "Cash on Delivery"].map((m) => (
               <span key={m} className="rounded-md bg-primary-foreground/10 px-2.5 py-1">
@@ -127,7 +129,7 @@ export function Footer() {
             ))}
             <span>100% secure payments</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>
               © {new Date().getFullYear()} {brand.name}. All rights reserved.
             </span>

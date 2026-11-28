@@ -2,11 +2,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Check, Gift, Minus, Plus, Search, ShoppingCart, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
-import { products } from "@/data/catalog";
+import { products, replaceCatalogData } from "@/data/catalog";
 import { inr, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { getRetailCatalog } from "@/server/catalog-actions";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/gifts")({
+  loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
       { title: "Plant Gifts — Aaradhya rose nursary" },
@@ -20,7 +23,7 @@ export const Route = createFileRoute("/gifts")({
         content: "Choose the perfect plants and set any quantity for your gift.",
       },
     ],
-    links: [{ rel: "canonical", href: "/gifts" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/gifts") }],
   }),
   component: GiftBuilderPage,
 });
@@ -35,6 +38,8 @@ const giftCategories = [
 type GiftCategory = (typeof giftCategories)[number]["slug"];
 
 function GiftBuilderPage() {
+  const catalog = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const navigate = useNavigate();
   const { addGiftToCart } = useStore();
   const [selected, setSelected] = useState<string[]>([]);

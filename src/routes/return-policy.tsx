@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { AppLink } from "@/components/site/AppLink";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/return-policy")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/return-policy")({
         content: "Damaged plant replacement and refund process at Aaradhya rose nursary.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/return-policy" },
+      { property: "og:url", content: absolutePublicUrl("/return-policy") },
     ],
-    links: [{ rel: "canonical", href: "/return-policy" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/return-policy") }],
   }),
   component: ReturnPolicy,
 });

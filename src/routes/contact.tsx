@@ -3,6 +3,7 @@ import { Facebook, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { WhatsAppIcon } from "@/components/site/WhatsAppIcon";
 import { contact } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
 
 const mapUrl =
   "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1337.7945062895049!2d74.11445231228585!3d18.490259151676568!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc2e70010fed773%3A0x24a15c1d93fe536f!2sAaradhya%20Rose%20Nursury!5e0!3m2!1sen!2sin!4v1792060894723!5m2!1sen!2sin";
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/contact")({
       { title: "Contact Aaradhya Rose Nursery" },
       { name: "description", content: "Contact us for plant orders, nursery visits and support." },
     ],
-    links: [{ rel: "canonical", href: "/contact" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/contact") }],
   }),
   component: ContactPage,
 });

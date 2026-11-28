@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppLink } from "@/components/site/AppLink";
 import { PageHeader } from "@/components/site/PageHeader";
 import { blogs } from "@/data/catalog";
+import { absolutePublicUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/blogs")({
   head: () => ({
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/blogs")({
       { title: "Gardening Journal | Aaradhya Rose Nursery" },
       { name: "description", content: "Practical nursery advice and plant-care guides." },
     ],
-    links: [{ rel: "canonical", href: "/blogs" }],
+    links: [{ rel: "canonical", href: absolutePublicUrl("/blogs") }],
   }),
   component: BlogsPage,
 });

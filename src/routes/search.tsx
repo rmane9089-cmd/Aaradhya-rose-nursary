@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ProductListing } from "@/components/site/ProductListing";
-import { images, products } from "@/data/catalog";
+import { images, products, replaceCatalogData } from "@/data/catalog";
+import { getRetailCatalog } from "@/server/catalog-actions";
 
 export const Route = createFileRoute("/search")({
+  loader: () => getRetailCatalog(),
   validateSearch: (search: Record<string, unknown>) => ({ q: String(search["q"] ?? "") }),
   head: () => ({
     meta: [
@@ -20,6 +22,8 @@ export const Route = createFileRoute("/search")({
 });
 
 function SearchPage() {
+  const catalog = Route.useLoaderData();
+  replaceCatalogData(catalog.products, catalog.categories);
   const { q } = Route.useSearch();
   const term = q.toLowerCase();
   const items = products.filter(

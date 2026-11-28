@@ -11,17 +11,41 @@ import redVelvet from "./Red velvet 6” pot 149rs.webp";
 import tagar from "./Tagar 8_8 bag 89rs.webp";
 import variegatedCroton from "./Vibrant Variegated Croton Plant.webp";
 import zzPlant from "./Z plant 6” pot 149rs_.webp";
+import chinaDollCard from "./card-china-doll.webp";
+import goldenCypressCard from "./card-golden-cypress.webp";
+import graftedBougainvilleaCard from "./card-grafted-bougainvillea.webp";
+import yellowHibiscusCard from "./card-yellow-hibiscus.webp";
+import fiddleLeafFigCard from "./card-fiddle-leaf-fig.webp";
+import redVelvetCard from "./card-red-velvet.webp";
+import goldenThujaCard from "./card-golden-thuja.webp";
+import goldenThujaCardAlternate from "./card-golden-thuja-alt.webp";
+import ixoraCard from "./card-ixora.webp";
+import ixoraCardAlternate from "./card-ixora-alt.webp";
+import tagarCard from "./card-tagar.webp";
+import variegatedCrotonCard from "./card-croton.webp";
+import zzPlantCard from "./card-zz-plant.webp";
 
 export const outdoorImages = {
   chinaDoll,
+  chinaDollCard,
   goldenCypress,
+  goldenCypressCard,
   goldenThuja: [goldenThuja, goldenThujaAlternate],
+  goldenThujaCard: [goldenThujaCard, goldenThujaCardAlternate],
   graftedBougainvillea,
+  graftedBougainvilleaCard,
   yellowHibiscus,
+  yellowHibiscusCard,
   ixora: [ixora, ixoraAlternate],
+  ixoraCard: [ixoraCard, ixoraCardAlternate],
   fiddleLeafFig,
+  fiddleLeafFigCard,
   redVelvet,
+  redVelvetCard,
   tagar,
+  tagarCard,
   variegatedCroton,
+  variegatedCrotonCard,
   zzPlant,
+  zzPlantCard,
 } as const;
