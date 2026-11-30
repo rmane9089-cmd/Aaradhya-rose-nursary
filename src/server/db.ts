@@ -5,7 +5,7 @@ import mysql, {
   type ResultSetHeader,
   type RowDataPacket,
 } from "mysql2/promise";
-import { products as retailProducts } from "@/data/catalog";
+import { bundledProducts as retailProducts } from "@/data/catalog";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- mysql2 parameter and dynamic row boundary */
 

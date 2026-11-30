@@ -1218,7 +1218,14 @@ const seeds: Seed[] = [
 ];
 
 let legacySeedIndex = 0;
-export let products: Product[] = seeds.map((seed) => make(seed, seed.id ? -1 : legacySeedIndex++));
+// Keep the build-time catalogue immutable. Route loaders replace `products` with
+// request-specific data for rendering, so using that mutable export as the
+// server fallback can permanently shrink a warm server instance (for example,
+// the home loader intentionally returns only eight featured products).
+export const bundledProducts: Product[] = seeds.map((seed) =>
+  make(seed, seed.id ? -1 : legacySeedIndex++),
+);
+export let products: Product[] = [...bundledProducts];
 
 export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
 export const byGroup = (g: string, n = 8) =>
