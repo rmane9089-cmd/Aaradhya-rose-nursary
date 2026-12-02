@@ -332,7 +332,7 @@ function ProductPage() {
                 <Truck size={16} className="text-primary" /> Free delivery above ₹999
               </p>
               <p className="flex items-center gap-2">
-                <ShieldCheck size={16} className="text-primary" /> 100% secure checkout
+                <ShieldCheck size={16} className="text-primary" /> Protected checkout
               </p>
             </div>
 
@@ -383,20 +383,7 @@ function ProductPage() {
               <AccordionItem value="rev">
                 <AccordionTrigger>Reviews ({product.reviews})</AccordionTrigger>
                 <AccordionContent>
-                  <div className="space-y-4">
-                    {[
-                      { n: "Priya S.", t: "Arrived healthy and well packed. Growing beautifully." },
-                      { n: "Arun M.", t: "Great quality for the price, will order again." },
-                    ].map((r) => (
-                      <div key={r.n}>
-                        <Stars rating={5} size={13} />
-                        <p className="text-sm font-medium">
-                          {r.n} <span className="text-xs text-primary">Verified buyer</span>
-                        </p>
-                        <p className="text-sm text-muted-foreground">{r.t}</p>
-                      </div>
-                    ))}
-                  </div>
+                  <p className="text-sm text-muted-foreground">No customer reviews yet.</p>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -419,7 +406,7 @@ function ProductPage() {
         <ProductCarousel title="Recently Viewed" items={recentItems} />
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-2.5 shadow-[0_-8px_30px_rgba(20,61,38,0.12)] backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(20,61,38,0.12)] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2">
           <div className="mr-auto min-w-0">
             <p className="text-[11px] text-muted-foreground">Total</p>
@@ -429,7 +416,7 @@ function ProductPage() {
             type="button"
             disabled={!product.inStock}
             onClick={addProduct}
-            className="inline-flex h-12 items-center justify-center gap-1.5 rounded-full border border-primary px-4 text-sm font-semibold text-primary disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-primary px-3 text-sm font-semibold text-primary disabled:opacity-50 sm:h-11 sm:px-4"
           >
             <ShoppingCart size={16} /> Add
           </button>
@@ -437,7 +424,7 @@ function ProductPage() {
             type="button"
             disabled={!product.inStock}
             onClick={buyProduct}
-            className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+            className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:h-11 sm:px-5"
           >
             Buy Now
           </button>

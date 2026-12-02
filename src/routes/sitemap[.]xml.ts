@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { blogs } from "@/data/catalog";
+import { blogs, bundledProducts } from "@/data/catalog";
 import { db } from "@/server/db";
 import { getPublicAppUrl } from "@/server/runtime-config";
 
@@ -7,14 +7,25 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const [products, categories] = await Promise.all([
-          db
-            .prepare("SELECT slug,created_at FROM products WHERE active=1 AND deleted_at IS NULL")
-            .all<{ slug: string; created_at: string }>(),
-          db
-            .prepare("SELECT slug FROM product_categories WHERE active=1 ORDER BY sort_order,name")
-            .all<{ slug: string }>(),
-        ]);
+        let products: Array<{ slug: string; created_at?: string }>;
+        let categories: Array<{ slug: string }>;
+        try {
+          [products, categories] = await Promise.all([
+            db
+              .prepare("SELECT slug,created_at FROM products WHERE active=1 AND deleted_at IS NULL")
+              .all<{ slug: string; created_at: string }>(),
+            db
+              .prepare(
+                "SELECT slug FROM product_categories WHERE active=1 ORDER BY sort_order,name",
+              )
+              .all<{ slug: string }>(),
+          ]);
+        } catch {
+          products = bundledProducts.map(({ slug }) => ({ slug }));
+          categories = [...new Set(bundledProducts.map(({ categorySlug }) => categorySlug))].map(
+            (slug) => ({ slug }),
+          );
+        }
         const origin = getPublicAppUrl();
         const staticPaths = [
           "",
@@ -41,7 +52,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           })),
           ...products.map(({ slug, created_at }) => ({
             path: `/product/${encodeURIComponent(slug)}`,
-            lastmod: new Date(created_at).toISOString().slice(0, 10),
+            lastmod: created_at ? new Date(created_at).toISOString().slice(0, 10) : undefined,
           })),
           ...blogs.map(({ slug }) => ({
             path: `/blogs/${encodeURIComponent(slug)}`,

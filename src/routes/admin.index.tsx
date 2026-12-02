@@ -277,9 +277,11 @@ function AdminDashboard() {
 
 function RetailCustomers({ rows }: { rows: Row[] }) {
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const shown = rows.filter((row) =>
     `${row.full_name} ${row.email} ${row.mobile}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const paged = paginate(shown, page);
   return (
     <section>
       <Title title="Retail Customers" count={shown.length} />
@@ -305,7 +307,7 @@ function RetailCustomers({ rows }: { rows: Row[] }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
+            {paged.rows.map((row) => (
               <tr key={String(row.id)} className="border-b">
                 <td className="p-3 font-medium">{String(row.full_name)}</td>
                 <td className="p-3">{String(row.mobile)}</td>
@@ -327,6 +329,7 @@ function RetailCustomers({ rows }: { rows: Row[] }) {
           </p>
         ) : null}
       </div>
+      <Pager total={shown.length} page={paged.page} setPage={setPage} />
     </section>
   );
 }
@@ -344,11 +347,13 @@ const retailPaymentStatuses = ["pending", "paid", "cod", "failed", "refunded"] a
 
 function RetailOrders({ rows, refresh }: { rows: Row[]; refresh: () => Promise<void> }) {
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const shown = rows.filter((row) =>
     `${row["order_number"]} ${row["customer_name"]} ${row.email} ${row.mobile}`
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
+  const paged = paginate(shown, page);
   const save = async (row: Row, status: string, paymentStatus: string) => {
     try {
       await updateRetailOrderStatus({
@@ -396,7 +401,7 @@ function RetailOrders({ rows, refresh }: { rows: Row[]; refresh: () => Promise<v
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
+            {paged.rows.map((row) => (
               <tr key={String(row.id)} className="border-b align-top">
                 <td className="p-3 font-medium">{String(row["order_number"])}</td>
                 <td className="p-3">
@@ -445,6 +450,7 @@ function RetailOrders({ rows, refresh }: { rows: Row[]; refresh: () => Promise<v
           <p className="py-8 text-center text-sm text-muted-foreground">No retail orders found.</p>
         ) : null}
       </div>
+      <Pager total={shown.length} page={paged.page} setPage={setPage} />
     </section>
   );
 }
@@ -473,6 +479,54 @@ function Toolbar({
     </div>
   );
 }
+
+const ADMIN_PAGE_SIZE = 25;
+
+function paginate<T>(rows: T[], requestedPage: number) {
+  const pageCount = Math.max(1, Math.ceil(rows.length / ADMIN_PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
+  const start = (page - 1) * ADMIN_PAGE_SIZE;
+  return { page, rows: rows.slice(start, start + ADMIN_PAGE_SIZE) };
+}
+
+function Pager({
+  total,
+  page,
+  setPage,
+}: {
+  total: number;
+  page: number;
+  setPage: (page: number) => void;
+}) {
+  const pageCount = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE));
+  if (pageCount === 1) return null;
+  return (
+    <nav className="mt-4 flex items-center justify-between gap-3 text-sm" aria-label="Pagination">
+      <p className="text-muted-foreground">
+        Page {page} of {pageCount} · {total} records
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setPage(Math.max(1, page - 1))}
+          disabled={page === 1}
+          className="rounded-md border px-3 py-2 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          onClick={() => setPage(Math.min(pageCount, page + 1))}
+          disabled={page === pageCount}
+          className="rounded-md border px-3 py-2 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 function exportCsv(file: string, rows: Row[]) {
   if (!rows.length) {
     toast.error("There is no data to export.");
@@ -507,6 +561,7 @@ function Customers({
   setFilter: (value: string) => void;
   refresh: () => Promise<void>;
 }) {
+  const [page, setPage] = useState(1);
   const rows = useMemo(
     () =>
       data.customers.filter(
@@ -518,6 +573,7 @@ function Customers({
       ),
     [data.customers, filter, query],
   );
+  const paged = paginate(rows, page);
   const change = async (id: number, status: "pending" | "approved" | "rejected" | "suspended") => {
     const remarks = status === "rejected" ? (window.prompt("Rejection remarks") ?? "") : "";
     await updateCustomerStatus({ data: { customerId: id, status, remarks } });
@@ -559,7 +615,7 @@ function Customers({
         </button>
       </Toolbar>
       <div className="space-y-3">
-        {rows.map((row) => (
+        {paged.rows.map((row) => (
           <details key={String(row.id)} className="border border-border p-4">
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
               <span className="font-medium">{String(row.business_name)}</span>
@@ -628,6 +684,7 @@ function Customers({
           </details>
         ))}
       </div>
+      <Pager total={rows.length} page={paged.page} setPage={setPage} />
     </section>
   );
 }
@@ -648,11 +705,13 @@ function Quotations({ data, refresh }: { data: AdminData; refresh: () => Promise
   const rows = data.quotations;
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Row | null>(null);
+  const [page, setPage] = useState(1);
   const shown = rows.filter((row) =>
     `${row.quotation_number} ${row.full_name} ${row.business_name}`
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
+  const paged = paginate(shown, page);
   const download = async (id: number) => {
     const file = await downloadQuotationPdf({
       data: { quotationId: id, trackDownload: false },
@@ -781,7 +840,7 @@ function Quotations({ data, refresh }: { data: AdminData; refresh: () => Promise
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
+            {paged.rows.map((row) => (
               <tr key={String(row.id)} className="border-b">
                 <td className="p-3 font-medium">{String(row.quotation_number)}</td>
                 <td className="p-3">
@@ -837,6 +896,7 @@ function Quotations({ data, refresh }: { data: AdminData; refresh: () => Promise
           </tbody>
         </table>
       </div>
+      <Pager total={shown.length} page={paged.page} setPage={setPage} />
     </section>
   );
 }
@@ -852,6 +912,7 @@ function Products({
 }) {
   const [editing, setEditing] = useState<Row | null>(null);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const fieldValues: Row = editing
     ? {
         ...editing,
@@ -870,6 +931,7 @@ function Products({
   const shown = rows.filter((row) =>
     `${row.name} ${row.sku} ${row.category}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const paged = paginate(shown, page);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -1286,7 +1348,7 @@ function Products({
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
+            {paged.rows.map((row) => (
               <tr key={String(row.id)} className="border-b">
                 <td className="p-3">{String(row.sku)}</td>
                 <td className="p-3 font-medium">
@@ -1331,6 +1393,7 @@ function Products({
           </tbody>
         </table>
       </div>
+      <Pager total={shown.length} page={paged.page} setPage={setPage} />
     </section>
   );
 }
@@ -1381,7 +1444,7 @@ function Categories({ rows, refresh }: { rows: Row[]; refresh: () => Promise<voi
             <input
               name="slug"
               required
-              pattern="[a-z0-9-]+"
+              pattern="[-a-z0-9]+"
               defaultValue={String(editing["slug"] ?? "")}
               className="mt-1 h-10 w-full rounded-md border px-3"
             />

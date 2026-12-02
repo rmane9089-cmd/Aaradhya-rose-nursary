@@ -4,6 +4,14 @@ import { db } from "./db";
 const money = (value: number) =>
   `Rs. ${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
+const quotationDate = (value: unknown) =>
+  new Date(String(value)).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+
 type PdfQuotation = {
   quotation_number: string;
   pdf_path: string | null;
@@ -97,10 +105,10 @@ export async function ensureQuotationPdf(quotationId: number) {
     .font("Helvetica")
     .fontSize(10)
     .text(`Quotation: ${quotation.quotation_number}`, { align: "right" });
-  document.text(`Date: ${new Date(String(quotation.created_at)).toLocaleDateString("en-IN")}`, {
+  document.text(`Date: ${quotationDate(quotation.created_at)}`, {
     align: "right",
   });
-  document.text(`Valid until: ${quotation.valid_until}`, { align: "right" });
+  document.text(`Valid until: ${quotationDate(quotation.valid_until)}`, { align: "right" });
   document.moveUp(3.1).font("Helvetica-Bold").text("Prepared for");
   document
     .font("Helvetica")

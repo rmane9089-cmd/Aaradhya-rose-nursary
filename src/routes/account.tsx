@@ -2,15 +2,18 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/site/PageHeader";
-import { AppLink } from "@/components/site/AppLink";
 import { getProduct } from "@/data/catalog";
 import { inr, useStore } from "@/lib/store";
 import {
   changeRetailPassword,
+  deleteRetailAddress,
   getRetailAccount,
   logoutRetailCustomer,
+  saveRetailAddress,
   updateRetailProfile,
 } from "@/server/retail-actions";
+
+type AddressRow = Record<string, unknown> & { id: number };
 
 export const Route = createFileRoute("/account")({
   loader: async () => {
@@ -25,7 +28,7 @@ export const Route = createFileRoute("/account")({
       { title: "My Account — Aaradhya rose nursary" },
       {
         name: "description",
-        content: "Manage your profile, addresses, orders, wishlist and reviews.",
+        content: "Manage your profile, recent delivery address, orders and saved products.",
       },
       { property: "og:title", content: "My Account — Aaradhya rose nursary" },
       { property: "og:description", content: "Your nursery account dashboard." },
@@ -38,12 +41,10 @@ export const Route = createFileRoute("/account")({
 const tabs = [
   "Dashboard",
   "Profile",
-  "Addresses",
+  "Delivery Address",
   "My Orders",
-  "Track Order",
   "Wishlist",
   "Recently Viewed",
-  "Reviews",
   "Change Password",
 ];
 
@@ -52,10 +53,12 @@ function AccountPage() {
   const { wishlist, recent } = useStore();
   const account = Route.useLoaderData();
   const orders = account.orders as Array<Record<string, unknown>>;
-  const latestAddress = orders[0];
+  const addresses = account.addresses as AddressRow[];
   const navigate = useNavigate();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<AddressRow | null>(null);
+  const [showAddressForm, setShowAddressForm] = useState(false);
 
   const signOut = async () => {
     await logoutRetailCustomer();
@@ -104,6 +107,46 @@ function AccountPage() {
     }
   };
 
+  const saveAddress = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    try {
+      setSaving(true);
+      await saveRetailAddress({
+        data: {
+          id: editingAddress ? Number(editingAddress.id) : undefined,
+          label: String(form.get("label") || "Home"),
+          recipientName: String(form.get("recipientName") || ""),
+          mobile: String(form.get("mobile") || ""),
+          addressLine: String(form.get("addressLine") || ""),
+          city: String(form.get("city") || ""),
+          state: String(form.get("state") || ""),
+          pinCode: String(form.get("pinCode") || ""),
+          isDefault: form.get("isDefault") === "on",
+        },
+      });
+      toast.success(editingAddress ? "Address updated." : "Address added.");
+      setEditingAddress(null);
+      setShowAddressForm(false);
+      await router.invalidate();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the address.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeAddress = async (address: AddressRow) => {
+    if (!window.confirm(`Delete the ${String(address["label"])} address?`)) return;
+    try {
+      await deleteRetailAddress({ data: { id: Number(address.id) } });
+      toast.success("Address deleted.");
+      await router.invalidate();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete the address.");
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -148,7 +191,7 @@ function AccountPage() {
               ))}
             </div>
           ) : null}
-          {tab === "My Orders" || tab === "Track Order" ? (
+          {tab === "My Orders" ? (
             <ul className="mt-4 space-y-3">
               {orders.map((o) => (
                 <li
@@ -194,26 +237,78 @@ function AccountPage() {
               <SaveButton saving={saving} />
             </form>
           ) : null}
-          {tab === "Addresses" ? (
-            <div className="mt-4 rounded-xl border border-border p-5 text-sm">
-              {latestAddress ? (
-                <>
-                  <p className="font-medium">Most recent delivery address</p>
-                  <p className="mt-2 leading-6 text-muted-foreground">
-                    {String(latestAddress["billing_address"])}
-                    <br />
-                    {String(latestAddress["city"])}, {String(latestAddress["state"])}{" "}
-                    {String(latestAddress["pin_code"])}
-                  </p>
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    You can confirm or change this address during checkout.
-                  </p>
-                </>
-              ) : (
-                <p className="text-muted-foreground">
-                  No delivery address yet. Your address will appear here after your first order.
+          {tab === "Delivery Address" ? (
+            <div className="mt-4 space-y-4 text-sm">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAddress(null);
+                    setShowAddressForm(true);
+                  }}
+                  className="rounded-lg bg-primary px-4 py-2 text-primary-foreground"
+                >
+                  Add address
+                </button>
+              </div>
+              {showAddressForm ? (
+                <AddressForm
+                  address={editingAddress}
+                  saving={saving}
+                  onSubmit={saveAddress}
+                  onCancel={() => {
+                    setEditingAddress(null);
+                    setShowAddressForm(false);
+                  }}
+                />
+              ) : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {addresses.map((address) => (
+                  <article key={address.id} className="rounded-xl border border-border p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-medium">{String(address["label"])}</p>
+                      {address["is_default"] ? (
+                        <span className="rounded-full bg-secondary px-2 py-1 text-xs text-primary">
+                          Default
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-2 font-medium">{String(address["recipient_name"])}</p>
+                    <p className="mt-1 leading-6 text-muted-foreground">
+                      {String(address["address_line"])}
+                      <br />
+                      {String(address["city"])}, {String(address["state"])}{" "}
+                      {String(address["pin_code"])}
+                      <br />
+                      {String(address["mobile"])}
+                    </p>
+                    <div className="mt-4 flex gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAddress(address);
+                          setShowAddressForm(true);
+                        }}
+                        className="text-primary"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void removeAddress(address)}
+                        className="text-destructive"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              {!addresses.length && !showAddressForm ? (
+                <p className="rounded-xl border border-dashed p-5 text-muted-foreground">
+                  No saved delivery addresses yet.
                 </p>
-              )}
+              ) : null}
             </div>
           ) : null}
           {tab === "Change Password" ? (
@@ -248,14 +343,68 @@ function AccountPage() {
               ) : null}
             </ul>
           ) : null}
-          {tab === "Reviews" ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              You have written 2 reviews. Thank you for helping other gardeners!
-            </p>
-          ) : null}
         </section>
       </div>
     </div>
+  );
+}
+
+function AddressForm({
+  address,
+  saving,
+  onSubmit,
+  onCancel,
+}: {
+  address: AddressRow | null;
+  saving: boolean;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  onCancel: () => void;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="grid gap-4 rounded-xl bg-secondary/50 p-5 sm:grid-cols-2">
+      <AccountField
+        name="label"
+        label="Address label"
+        defaultValue={String(address?.["label"] || "Home")}
+      />
+      <AccountField
+        name="recipientName"
+        label="Recipient name"
+        defaultValue={String(address?.["recipient_name"] || "")}
+      />
+      <AccountField
+        name="mobile"
+        label="Mobile number"
+        defaultValue={String(address?.["mobile"] || "")}
+        pattern="[6-9][0-9]{9}"
+        inputMode="numeric"
+      />
+      <AccountField
+        name="pinCode"
+        label="PIN code"
+        defaultValue={String(address?.["pin_code"] || "")}
+        pattern="[1-9][0-9]{5}"
+        inputMode="numeric"
+      />
+      <AccountField
+        name="addressLine"
+        label="Street address"
+        defaultValue={String(address?.["address_line"] || "")}
+        className="sm:col-span-2"
+      />
+      <AccountField name="city" label="City" defaultValue={String(address?.["city"] || "")} />
+      <AccountField name="state" label="State" defaultValue={String(address?.["state"] || "")} />
+      <label className="flex items-center gap-2 sm:col-span-2">
+        <input name="isDefault" type="checkbox" defaultChecked={Boolean(address?.["is_default"])} />
+        Use as my default delivery address
+      </label>
+      <div className="flex gap-2 sm:col-span-2">
+        <SaveButton saving={saving} />
+        <button type="button" onClick={onCancel} className="rounded-lg border px-4 py-2">
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 

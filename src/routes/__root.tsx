@@ -19,7 +19,7 @@ import { Footer } from "@/components/site/Footer";
 import { FloatingActions } from "@/components/site/FloatingActions";
 import { Chatbot } from "@/components/site/Chatbot";
 import { getCatalogSearchIndex } from "@/server/catalog-actions";
-import { brand, contact } from "@/data/catalog";
+import { brand, contact, heroSlides } from "@/data/catalog";
 import { absolutePublicUrl } from "@/lib/seo";
 import logoHorizontal from "@/assets/aaradhya-logo-horizontal.webp";
 
@@ -107,6 +107,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: absolutePublicUrl(logoHorizontal) },
     ],
     links: [
+      {
+        rel: "preload",
+        as: "image",
+        href: heroSlides[0]!.image,
+        imageSrcSet: `${heroSlides[0]!.mobileImage} 768w, ${heroSlides[0]!.image} 1600w`,
+        imageSizes: "100vw",
+        fetchPriority: "high",
+      },
       {
         rel: "stylesheet",
         href: appCss,

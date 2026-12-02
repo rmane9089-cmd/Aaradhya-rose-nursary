@@ -38,6 +38,14 @@ type QuotationItem = {
   quantity: number;
   line_total: number;
 };
+
+const quotationDate = (value: unknown) =>
+  new Date(String(value)).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
 type QuoteData = {
   quotation: Quotation;
   items: QuotationItem[];
@@ -145,9 +153,9 @@ function QuotationPreview() {
             <h1 className="font-display text-xl">B2B Quotation</h1>
             <p className="mt-1 text-sm font-medium">{String(quote.quotation_number)}</p>
             <p className="text-xs text-[#4d5f53]">
-              Date: {new Date(String(quote.created_at)).toLocaleDateString("en-IN")}
+              Date: {quotationDate(quote.created_at)}
               <br />
-              Valid until: {String(quote.valid_until)}
+              Valid until: {quotationDate(quote.valid_until)}
             </p>
           </div>
         </header>

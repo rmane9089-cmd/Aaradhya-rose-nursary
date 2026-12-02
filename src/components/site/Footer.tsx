@@ -122,12 +122,10 @@ export function Footer() {
       <div className="border-t border-primary-foreground/15">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 text-[11px] text-primary-foreground/70 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            {["UPI", "Cash on Delivery"].map((m) => (
-              <span key={m} className="rounded-md bg-primary-foreground/10 px-2.5 py-1">
-                {m}
-              </span>
-            ))}
-            <span>100% secure payments</span>
+            <span className="rounded-md bg-primary-foreground/10 px-2.5 py-1">
+              Cash on Delivery
+            </span>
+            <span>Online payment is shown at checkout only when available</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>

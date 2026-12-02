@@ -98,6 +98,11 @@ function RetailLoginPage() {
           >
             {busy ? "Signing in..." : "Sign in and continue"}
           </button>
+          <p className="mt-4 text-center text-sm">
+            <a href="/reset-password" className="font-medium text-primary hover:underline">
+              Forgot password?
+            </a>
+          </p>
           <p className="mt-5 text-center text-sm text-muted-foreground">
             New customer?{" "}
             <a

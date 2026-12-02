@@ -74,6 +74,7 @@ export function HeroSlider() {
               height={900}
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : "auto"}
+              decoding={i === 0 ? "sync" : "async"}
               className="hero-media absolute inset-0 z-0 h-full w-full object-cover"
             />
           )}

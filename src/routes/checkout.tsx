@@ -44,6 +44,7 @@ type OrderResult = {
 
 function Checkout() {
   const { session, config, catalog } = Route.useLoaderData();
+  const defaultAddress = config.defaultAddress as Record<string, unknown> | null;
   replaceCatalogData(catalog.products, catalog.categories);
   const { subtotal, plantOfferDiscount, cart, clearCart } = useStore();
   const [shippingMethod, setShippingMethod] = useState<"standard" | "express">("standard");
@@ -177,13 +178,25 @@ function Checkout() {
               <Field
                 name="fullName"
                 label="Full name"
-                defaultValue={session ? String(session.user.full_name) : ""}
+                defaultValue={
+                  defaultAddress
+                    ? String(defaultAddress["recipient_name"])
+                    : session
+                      ? String(session.user.full_name)
+                      : ""
+                }
                 autoComplete="name"
               />
               <Field
                 name="mobile"
                 label="Mobile number"
-                defaultValue={session ? String(session.user.mobile) : ""}
+                defaultValue={
+                  defaultAddress
+                    ? String(defaultAddress["mobile"])
+                    : session
+                      ? String(session.user.mobile)
+                      : ""
+                }
                 inputMode="tel"
                 autoComplete="tel"
                 pattern="[6-9][0-9]{9}"
@@ -198,12 +211,28 @@ function Checkout() {
                 autoComplete="email"
               />
               <Field name="gstNumber" label="GSTIN (optional)" required={false} />
-              <Field name="billingAddress" label="Billing address" autoComplete="street-address" />
-              <Field name="city" label="City" autoComplete="address-level2" />
-              <Field name="state" label="State" autoComplete="address-level1" />
+              <Field
+                name="billingAddress"
+                label="Billing address"
+                defaultValue={defaultAddress ? String(defaultAddress["address_line"]) : ""}
+                autoComplete="street-address"
+              />
+              <Field
+                name="city"
+                label="City"
+                defaultValue={defaultAddress ? String(defaultAddress["city"]) : ""}
+                autoComplete="address-level2"
+              />
+              <Field
+                name="state"
+                label="State"
+                defaultValue={defaultAddress ? String(defaultAddress["state"]) : ""}
+                autoComplete="address-level1"
+              />
               <Field
                 name="pinCode"
                 label="PIN code"
+                defaultValue={defaultAddress ? String(defaultAddress["pin_code"]) : ""}
                 inputMode="numeric"
                 autoComplete="postal-code"
                 pattern="[1-9][0-9]{5}"

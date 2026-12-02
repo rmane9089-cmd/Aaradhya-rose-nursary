@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "./db";
 import {
@@ -15,6 +15,7 @@ import {
   requireRetailCustomer,
   verifyPassword,
 } from "./auth";
+import { getPublicAppUrl } from "./runtime-config";
 
 type RetailSessionUser = {
   id: number;
@@ -42,6 +43,16 @@ async function retailOrderSchemaReady() {
       .get<{ nullable: "YES" | "NO" }>(),
   ]);
   return Number(tables?.count || 0) === 2 && customerColumn?.nullable === "YES";
+}
+
+async function retailAddressSchemaReady() {
+  const row = await db
+    .prepare(
+      `SELECT count(*) count FROM information_schema.tables
+       WHERE table_schema=DATABASE() AND table_name='retail_addresses'`,
+    )
+    .get<{ count: number }>();
+  return Number(row?.count || 0) === 1;
 }
 
 const credentialsSchema = z.object({
@@ -123,6 +134,110 @@ export const loginRetailCustomer = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const requestRetailPasswordReset = createServerFn({ method: "POST" })
+  .validator(z.object({ identifier: z.string().trim().min(3).max(150) }))
+  .handler(async ({ data }) => {
+    await enforceRequestRateLimit("retail-password-reset", data.identifier, {
+      source: 8,
+      subject: 5,
+      combination: 3,
+      windowMinutes: 60,
+    });
+    const webhook = process.env["PASSWORD_RESET_WEBHOOK_URL"]?.trim();
+    const webhookSecret = process.env["PASSWORD_RESET_WEBHOOK_SECRET"]?.trim();
+    if (process.env["NODE_ENV"] === "production" && (!webhook || !webhookSecret))
+      throw new Error("Password reset is temporarily unavailable. Please contact support.");
+
+    const customer = await db
+      .prepare(
+        "SELECT id,email,full_name FROM retail_customers WHERE lower(email)=lower(?) OR mobile=?",
+      )
+      .get<{ id: number; email: string; full_name: string }>(data.identifier, data.identifier);
+    if (!customer) return { ok: true };
+
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    await db
+      .prepare(
+        "UPDATE retail_password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE customer_id=? AND used_at IS NULL",
+      )
+      .run(customer.id);
+    await db
+      .prepare(
+        "INSERT INTO retail_password_reset_tokens(customer_id,token_hash,expires_at) VALUES (?,?,?)",
+      )
+      .run(customer.id, tokenHash, new Date(Date.now() + 30 * 60 * 1000));
+
+    const resetUrl = `${getPublicAppUrl()}/reset-password?token=${token}`;
+    if (webhook) {
+      try {
+        const response = await fetch(webhook, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            ...(webhookSecret ? { authorization: `Bearer ${webhookSecret}` } : {}),
+          },
+          body: JSON.stringify({
+            to: customer.email,
+            name: customer.full_name,
+            resetUrl,
+            accountType: "retail",
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) throw new Error(`Password reset webhook returned ${response.status}.`);
+      } catch (error) {
+        await db
+          .prepare(
+            "UPDATE retail_password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?",
+          )
+          .run(tokenHash);
+        console.error("Retail password reset delivery failed.", error);
+        throw new Error("Password reset is temporarily unavailable. Please contact support.");
+      }
+    }
+    return { ok: true };
+  });
+
+export const resetRetailPassword = createServerFn({ method: "POST" })
+  .validator(
+    z
+      .object({
+        token: z.string().length(64),
+        password: z.string().min(8).max(128),
+        confirmPassword: z.string().max(128),
+      })
+      .refine((value) => value.password === value.confirmPassword, {
+        path: ["confirmPassword"],
+        message: "Passwords do not match.",
+      }),
+  )
+  .handler(async ({ data }) => {
+    const tokenHash = createHash("sha256").update(data.token).digest("hex");
+    const reset = await db
+      .prepare(
+        `SELECT id,customer_id FROM retail_password_reset_tokens
+         WHERE token_hash=? AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP`,
+      )
+      .get<{ id: number; customer_id: number }>(tokenHash);
+    if (!reset) throw new Error("This password reset link is invalid or has expired.");
+
+    await db.transaction(async () => {
+      await db
+        .prepare(
+          "UPDATE retail_customers SET password_hash=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+        )
+        .run(hashPassword(data.password), reset.customer_id);
+      await db
+        .prepare("UPDATE retail_password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE id=?")
+        .run(reset.id);
+      await db
+        .prepare("DELETE FROM sessions WHERE actor_type='retail' AND actor_id=?")
+        .run(reset.customer_id);
+    })();
+    return { ok: true };
+  });
+
 export const getRetailSession = createServerFn({ method: "GET" }).handler(async () => {
   const session = await getSession();
   if (!session || session.actorType !== "retail") return null;
@@ -142,18 +257,135 @@ export const logoutRetailCustomer = createServerFn({ method: "POST" }).handler(a
 
 export const getRetailAccount = createServerFn({ method: "GET" }).handler(async () => {
   const user = await requireRetailCustomer();
-  if (!(await retailOrderSchemaReady())) return { user, orders: [], items: [] };
-  const orders = await db
-    .prepare("SELECT * FROM retail_orders WHERE customer_id=? ORDER BY id DESC")
-    .all(user.id);
-  const items = await db
-    .prepare(
-      `SELECT i.* FROM retail_order_items i
-       JOIN retail_orders o ON o.id=i.order_id WHERE o.customer_id=? ORDER BY i.order_id DESC,i.id`,
-    )
-    .all(user.id);
-  return { user, orders, items };
+  const [ordersReady, addressesReady] = await Promise.all([
+    retailOrderSchemaReady(),
+    retailAddressSchemaReady(),
+  ]);
+  const orders = ordersReady
+    ? await db
+        .prepare("SELECT * FROM retail_orders WHERE customer_id=? ORDER BY id DESC")
+        .all(user.id)
+    : [];
+  const items = ordersReady
+    ? await db
+        .prepare(
+          `SELECT i.* FROM retail_order_items i
+           JOIN retail_orders o ON o.id=i.order_id WHERE o.customer_id=? ORDER BY i.order_id DESC,i.id`,
+        )
+        .all(user.id)
+    : [];
+  const addresses = addressesReady
+    ? await db
+        .prepare(
+          "SELECT * FROM retail_addresses WHERE customer_id=? ORDER BY is_default DESC,id DESC",
+        )
+        .all(user.id)
+    : [];
+  return { user, orders, items, addresses };
 });
+
+const addressSchema = z.object({
+  id: z.number().int().positive().optional(),
+  label: z.string().trim().min(1).max(60),
+  recipientName: z.string().trim().min(2).max(120),
+  mobile: z
+    .string()
+    .trim()
+    .regex(/^[6-9][0-9]{9}$/, "Enter a valid 10-digit mobile number."),
+  addressLine: z.string().trim().min(8).max(1000),
+  city: z.string().trim().min(2).max(100),
+  state: z.string().trim().min(2).max(100),
+  pinCode: z
+    .string()
+    .trim()
+    .regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit PIN code."),
+  isDefault: z.boolean().default(false),
+});
+
+export const saveRetailAddress = createServerFn({ method: "POST" })
+  .validator(addressSchema)
+  .handler(async ({ data }) => {
+    const customer = await requireRetailCustomer();
+    if (!(await retailAddressSchemaReady()))
+      throw new Error("Address management is being configured.");
+    return db.transaction(async () => {
+      const existing = data.id
+        ? await db
+            .prepare("SELECT id FROM retail_addresses WHERE id=? AND customer_id=?")
+            .get(data.id, customer.id)
+        : null;
+      if (data.id && !existing) throw new Error("Address not found.");
+      const count = await db
+        .prepare("SELECT count(*) count FROM retail_addresses WHERE customer_id=?")
+        .get<{ count: number }>(customer.id);
+      const makeDefault = data.isDefault || Number(count?.count || 0) === 0;
+      if (makeDefault)
+        await db
+          .prepare("UPDATE retail_addresses SET is_default=0 WHERE customer_id=?")
+          .run(customer.id);
+      if (data.id) {
+        await db
+          .prepare(
+            `UPDATE retail_addresses SET label=?,recipient_name=?,mobile=?,address_line=?,city=?,state=?,pin_code=?,is_default=?
+             WHERE id=? AND customer_id=?`,
+          )
+          .run(
+            data.label,
+            data.recipientName,
+            data.mobile,
+            data.addressLine,
+            data.city,
+            data.state,
+            data.pinCode,
+            makeDefault ? 1 : 0,
+            data.id,
+            customer.id,
+          );
+      } else {
+        await db
+          .prepare(
+            `INSERT INTO retail_addresses(customer_id,label,recipient_name,mobile,address_line,city,state,pin_code,is_default)
+             VALUES (?,?,?,?,?,?,?,?,?)`,
+          )
+          .run(
+            customer.id,
+            data.label,
+            data.recipientName,
+            data.mobile,
+            data.addressLine,
+            data.city,
+            data.state,
+            data.pinCode,
+            makeDefault ? 1 : 0,
+          );
+      }
+      return { ok: true };
+    })();
+  });
+
+export const deleteRetailAddress = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    const customer = await requireRetailCustomer();
+    return db.transaction(async () => {
+      const row = await db
+        .prepare("SELECT is_default FROM retail_addresses WHERE id=? AND customer_id=?")
+        .get<{ is_default: number }>(data.id, customer.id);
+      if (!row) throw new Error("Address not found.");
+      await db
+        .prepare("DELETE FROM retail_addresses WHERE id=? AND customer_id=?")
+        .run(data.id, customer.id);
+      if (row.is_default)
+        await db
+          .prepare(
+            `UPDATE retail_addresses SET is_default=1 WHERE id=(
+               SELECT id FROM (SELECT id FROM retail_addresses WHERE customer_id=? ORDER BY id DESC LIMIT 1) latest
+             )`,
+          )
+          .run(customer.id);
+      return { ok: true };
+    })();
+  });
 
 export const updateRetailProfile = createServerFn({ method: "POST" })
   .validator(
@@ -218,10 +450,23 @@ export const changeRetailPassword = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getCheckoutConfiguration = createServerFn({ method: "GET" }).handler(async () => ({
-  upiAvailable: Boolean(process.env["UPI_ID"]?.trim()),
-  orderSchemaReady: await retailOrderSchemaReady(),
-}));
+export const getCheckoutConfiguration = createServerFn({ method: "GET" }).handler(async () => {
+  const session = await getSession();
+  const defaultAddress =
+    session?.actorType === "retail" && (await retailAddressSchemaReady())
+      ? await db
+          .prepare(
+            `SELECT recipient_name,mobile,address_line,city,state,pin_code FROM retail_addresses
+             WHERE customer_id=? ORDER BY is_default DESC,id DESC LIMIT 1`,
+          )
+          .get(session.actorId)
+      : null;
+  return {
+    upiAvailable: Boolean(process.env["UPI_ID"]?.trim()),
+    orderSchemaReady: await retailOrderSchemaReady(),
+    defaultAddress,
+  };
+});
 
 export const trackRetailOrder = createServerFn({ method: "POST" })
   .validator(

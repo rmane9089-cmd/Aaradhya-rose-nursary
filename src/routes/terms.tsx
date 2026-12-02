@@ -39,6 +39,10 @@ function Terms() {
       p: "Plants are living products; size, form and flowering vary naturally from the photographs shown.",
     },
     {
+      h: "Cancellation and refunds",
+      p: "Any plant order may be cancelled within 24 hours of being placed. Prepaid orders cancelled within this period receive a full refund to the original payment method, normally within 5 to 7 working days. Claims for damaged or incorrect deliveries are handled under our Return and Refund Policy.",
+    },
+    {
       h: "Liability",
       p: "Our liability for any order is limited to the invoiced value of that order.",
     },

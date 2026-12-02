@@ -530,8 +530,19 @@ export const getQuotation = createServerFn({ method: "GET" })
             )
             .all(data.id)
         : [];
+    const serializedQuotation = {
+      ...quotation,
+      created_at:
+        quotation["created_at"] instanceof Date
+          ? quotation["created_at"].toISOString()
+          : String(quotation["created_at"]),
+      valid_until:
+        quotation["valid_until"] instanceof Date
+          ? quotation["valid_until"].toISOString()
+          : String(quotation["valid_until"]),
+    };
     return {
-      quotation,
+      quotation: serializedQuotation,
       items,
       notes,
       businessGstNumber: process.env["BUSINESS_GST_NUMBER"]?.trim() || null,
@@ -753,13 +764,37 @@ export const updateRetailOrderStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     await requireAdmin();
-    const result = await db
-      .prepare(
-        "UPDATE retail_orders SET status=?,payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-      )
-      .run(data.status, data.paymentStatus, data.orderId);
-    if (!result.changes) throw new Error("Retail order not found.");
-    return { ok: true };
+    return db.transaction(async () => {
+      const order = await db
+        .prepare("SELECT status FROM retail_orders WHERE id=? FOR UPDATE")
+        .get<{ status: string }>(data.orderId);
+      if (!order) throw new Error("Retail order not found.");
+
+      if (order.status === "cancelled" && data.status !== "cancelled")
+        throw new Error("A cancelled order cannot be reopened. Create a new order instead.");
+
+      if (order.status !== "cancelled" && data.status === "cancelled") {
+        await db
+          .prepare(
+            `UPDATE products p
+             JOIN (
+               SELECT product_id, SUM(quantity) quantity
+               FROM retail_order_items
+               WHERE order_id=? AND product_id IS NOT NULL
+               GROUP BY product_id
+             ) items ON items.product_id=p.id
+             SET p.stock=p.stock+items.quantity`,
+          )
+          .run(data.orderId);
+      }
+
+      await db
+        .prepare(
+          "UPDATE retail_orders SET status=?,payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+        )
+        .run(data.status, data.paymentStatus, data.orderId);
+      return { ok: true };
+    })();
   });
 
 export const downloadCustomerDocument = createServerFn({ method: "POST" })
