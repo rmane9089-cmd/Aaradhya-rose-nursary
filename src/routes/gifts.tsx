@@ -241,9 +241,9 @@ function GiftBuilderPage() {
                           <p className="mt-1 text-sm font-semibold text-primary">
                             {inr(product.price)}
                           </p>
-                          <div className="mt-3 flex items-center justify-between gap-2">
+                          <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <span className="text-xs text-muted-foreground">Quantity</span>
-                            <div className="flex items-center rounded-full border border-border bg-background">
+                            <div className="flex w-full items-center justify-between rounded-full border border-border bg-background sm:w-auto">
                               <button
                                 type="button"
                                 aria-label={`Decrease ${product.name} quantity`}
@@ -254,7 +254,7 @@ function GiftBuilderPage() {
                                 <Minus size={13} />
                               </button>
                               <span
-                                className="w-7 text-center text-sm font-semibold"
+                                className="min-w-5 flex-1 text-center text-sm font-semibold sm:w-7 sm:flex-none"
                                 aria-label={`${quantity} selected`}
                               >
                                 {quantity}

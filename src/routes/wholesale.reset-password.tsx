@@ -87,7 +87,11 @@ function ResetPasswordPage() {
       />
       <div className="mx-auto max-w-md px-4 py-10">
         {token ? (
-          <form onSubmit={reset} className="border border-border bg-card p-6 shadow-soft">
+          <form
+            method="post"
+            onSubmit={reset}
+            className="border border-border bg-card p-6 shadow-soft"
+          >
             <label className="block text-sm">
               New password
               <input
@@ -118,7 +122,11 @@ function ResetPasswordPage() {
             </button>
           </form>
         ) : (
-          <form onSubmit={request} className="border border-border bg-card p-6 shadow-soft">
+          <form
+            method="post"
+            onSubmit={request}
+            className="border border-border bg-card p-6 shadow-soft"
+          >
             <label className="block text-sm">
               Registered email or mobile
               <input name="identifier" autoComplete="username" className={inputClass} required />

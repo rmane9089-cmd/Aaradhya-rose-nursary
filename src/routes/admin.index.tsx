@@ -913,6 +913,7 @@ function Products({
   const [editing, setEditing] = useState<Row | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [saving, setSaving] = useState(false);
   const fieldValues: Row = editing
     ? {
         ...editing,
@@ -934,60 +935,69 @@ function Products({
   const paged = paginate(shown, page);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     const form = new FormData(event.currentTarget);
     const files = form
       .getAll("images")
       .filter((value): value is File => value instanceof File && value.size > 0);
     if (files.length > 8) {
       toast.error("Upload a maximum of 8 images.");
+      setSaving(false);
       return;
     }
-    const images = await Promise.all(files.map(productImagePayload));
-    await saveProduct({
-      data: {
-        id: editing?.id ? Number(editing.id) : undefined,
-        sku: String(form.get("sku")),
-        slug: String(form.get("slug")),
-        name: String(form.get("name")),
-        category: String(form.get("category")),
-        description: String(form.get("description")),
-        image: String(form.get("image")),
-        retailPrice: Number(form.get("retailPrice")),
-        mrp: Number(form.get("mrp")),
-        wholesalePrice: Number(form.get("wholesalePrice")),
-        gstRate: Number(form.get("gstRate")),
-        minimumQuantity: Number(form.get("minimumQuantity")),
-        stock: Number(form.get("stock")),
-        active: form.get("active") === "on",
-        featured: form.get("featured") === "on",
-        isNew: form.get("isNew") === "on",
-        wholesaleEnabled: form.get("wholesaleEnabled") === "on",
-        botanical: String(form.get("botanical")),
-        sunlight: String(form.get("sunlight")) as
-          "Bright Indirect" | "Full Sun" | "Partial Shade" | "Low Light",
-        water: String(form.get("water")) as "Low" | "Medium" | "High",
-        sizeLabel: String(form.get("sizeLabel")) as "Small" | "Medium" | "Large",
-        potSize: String(form.get("potSize")),
-        potType: String(form.get("potType")),
-        placement: String(form.get("placement")) as "Indoor" | "Outdoor",
-        petSafe: form.get("petSafe") === "on",
-        difficulty: String(form.get("difficulty")) as "Easy" | "Moderate",
-        rating: Number(form.get("rating")),
-        reviewCount: Number(form.get("reviewCount")),
-        care: String(form.get("care"))
-          .split("\n")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        groups: String(form.get("groups"))
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        images,
-      },
-    });
-    toast.success("Product saved.");
-    setEditing(null);
-    await refresh();
+    try {
+      const images = await Promise.all(files.map(productImagePayload));
+      await saveProduct({
+        data: {
+          id: editing?.id ? Number(editing.id) : undefined,
+          sku: String(form.get("sku")),
+          slug: String(form.get("slug")),
+          name: String(form.get("name")),
+          category: String(form.get("category")),
+          description: String(form.get("description")),
+          image: String(form.get("image")),
+          retailPrice: Number(form.get("retailPrice")),
+          mrp: Number(form.get("mrp")),
+          wholesalePrice: Number(form.get("wholesalePrice")),
+          gstRate: Number(form.get("gstRate")),
+          minimumQuantity: Number(form.get("minimumQuantity")),
+          stock: Number(form.get("stock")),
+          active: form.get("active") === "on",
+          featured: form.get("featured") === "on",
+          isNew: form.get("isNew") === "on",
+          wholesaleEnabled: form.get("wholesaleEnabled") === "on",
+          botanical: String(form.get("botanical")),
+          sunlight: String(form.get("sunlight")) as
+            "Bright Indirect" | "Full Sun" | "Partial Shade" | "Low Light",
+          water: String(form.get("water")) as "Low" | "Medium" | "High",
+          sizeLabel: String(form.get("sizeLabel")) as "Small" | "Medium" | "Large",
+          potSize: String(form.get("potSize")),
+          potType: String(form.get("potType")),
+          placement: String(form.get("placement")) as "Indoor" | "Outdoor",
+          petSafe: form.get("petSafe") === "on",
+          difficulty: String(form.get("difficulty")) as "Easy" | "Moderate",
+          rating: Number(form.get("rating")),
+          reviewCount: Number(form.get("reviewCount")),
+          care: String(form.get("care"))
+            .split("\n")
+            .map((item) => item.trim())
+            .filter(Boolean),
+          groups: String(form.get("groups"))
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+          images,
+        },
+      });
+      toast.success("Product saved.");
+      setEditing(null);
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save product.");
+    } finally {
+      setSaving(false);
+    }
   };
   const importCsv = (file: File) => {
     Papa.parse<Record<string, string>>(file, {
@@ -1313,8 +1323,12 @@ function Products({
             </div>
           ) : null}
           <div className="flex gap-2">
-            <button className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
-              Save
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+            >
+              {saving ? "Saving…" : "Save"}
             </button>
             <button
               type="button"
@@ -1399,23 +1413,32 @@ function Products({
 }
 function Categories({ rows, refresh }: { rows: Row[]; refresh: () => Promise<void> }) {
   const [editing, setEditing] = useState<Row | null>(null);
+  const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     const form = new FormData(event.currentTarget);
-    await saveCategory({
-      data: {
-        id: editing?.id ? Number(editing.id) : undefined,
-        name: String(form.get("name")),
-        slug: String(form.get("slug")),
-        description: String(form.get("description")),
-        image: String(form.get("image")),
-        sortOrder: Number(form.get("sortOrder")),
-        active: form.get("active") === "on",
-      },
-    });
-    toast.success("Category saved.");
-    setEditing(null);
-    await refresh();
+    try {
+      await saveCategory({
+        data: {
+          id: editing?.id ? Number(editing.id) : undefined,
+          name: String(form.get("name")),
+          slug: String(form.get("slug")),
+          description: String(form.get("description")),
+          image: String(form.get("image")),
+          sortOrder: Number(form.get("sortOrder")),
+          active: form.get("active") === "on",
+        },
+      });
+      toast.success("Category saved.");
+      setEditing(null);
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save category.");
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <section>
@@ -1486,8 +1509,12 @@ function Categories({ rows, refresh }: { rows: Row[]; refresh: () => Promise<voi
             Active
           </label>
           <div className="flex gap-2">
-            <button className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
-              Save
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+            >
+              {saving ? "Saving…" : "Save"}
             </button>
             <button
               type="button"
@@ -1568,30 +1595,40 @@ function Offers({
   refresh: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState<Row | null>(null);
+  const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     const form = new FormData(event.currentTarget);
-    await saveOffer({
-      data: {
-        id: editing?.id ? Number(editing.id) : undefined,
-        name: String(form.get("name")),
-        description: String(form.get("description")),
-        offerType: String(form.get("offerType")) as "percentage" | "fixed" | "buy_x_get_percentage",
-        discountValue: Number(form.get("discountValue")),
-        buyQuantity: Number(form.get("buyQuantity")),
-        rewardQuantity: Number(form.get("rewardQuantity")),
-        categoryId: form.get("categoryId") ? Number(form.get("categoryId")) : null,
-        productIds: form.getAll("productIds").map(Number),
-        startsAt: form.get("startsAt")
-          ? String(form.get("startsAt")).replace("T", " ") + ":00"
-          : null,
-        endsAt: form.get("endsAt") ? String(form.get("endsAt")).replace("T", " ") + ":00" : null,
-        active: form.get("active") === "on",
-      },
-    });
-    toast.success("Offer saved.");
-    setEditing(null);
-    await refresh();
+    try {
+      await saveOffer({
+        data: {
+          id: editing?.id ? Number(editing.id) : undefined,
+          name: String(form.get("name")),
+          description: String(form.get("description")),
+          offerType: String(form.get("offerType")) as
+            "percentage" | "fixed" | "buy_x_get_percentage",
+          discountValue: Number(form.get("discountValue")),
+          buyQuantity: Number(form.get("buyQuantity")),
+          rewardQuantity: Number(form.get("rewardQuantity")),
+          categoryId: form.get("categoryId") ? Number(form.get("categoryId")) : null,
+          productIds: form.getAll("productIds").map(Number),
+          startsAt: form.get("startsAt")
+            ? String(form.get("startsAt")).replace("T", " ") + ":00"
+            : null,
+          endsAt: form.get("endsAt") ? String(form.get("endsAt")).replace("T", " ") + ":00" : null,
+          active: form.get("active") === "on",
+        },
+      });
+      toast.success("Offer saved.");
+      setEditing(null);
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save offer.");
+    } finally {
+      setSaving(false);
+    }
   };
   const selected = editing
     ? String(editing["product_ids"] ?? "")
@@ -1740,8 +1777,12 @@ function Offers({
             Active
           </label>
           <div className="flex gap-2">
-            <button className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
-              Save
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+            >
+              {saving ? "Saving…" : "Save"}
             </button>
             <button
               type="button"
@@ -1841,13 +1882,22 @@ function Notifications({
 }
 function SettingsPanel({ settings }: { settings: Row[] }) {
   const lookup = Object.fromEntries(settings.map((row) => [row.key, row.value]));
+  const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     const form = new FormData(event.currentTarget);
-    await updateSystemSettings({
-      data: { gstRate: Number(form.get("gst")), deliveryCharges: Number(form.get("delivery")) },
-    });
-    toast.success("Settings updated.");
+    try {
+      await updateSystemSettings({
+        data: { gstRate: Number(form.get("gst")), deliveryCharges: Number(form.get("delivery")) },
+      });
+      toast.success("Settings updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update settings.");
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <section>
@@ -1876,8 +1926,12 @@ function SettingsPanel({ settings }: { settings: Row[] }) {
             className="mt-1 h-11 w-full rounded-md border px-3"
           />
         </label>
-        <button className="rounded-md bg-primary px-5 py-2.5 text-sm text-primary-foreground">
-          Save settings
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded-md bg-primary px-5 py-2.5 text-sm text-primary-foreground disabled:opacity-60"
+        >
+          {saving ? "Saving…" : "Save settings"}
         </button>
       </form>
     </section>

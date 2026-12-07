@@ -100,9 +100,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             (l) => l.slug === slug && l.size === size && l.pot === pot && !l.gift,
           );
           if (existing) {
-            return prev.map((l) => (l === existing ? { ...l, qty: l.qty + qty } : l));
+            return prev.map((l) => (l === existing ? { ...l, qty: Math.min(99, l.qty + qty) } : l));
           }
-          return [...prev, { slug, qty, size, pot }];
+          return [...prev, { slug, qty: Math.max(1, Math.min(99, qty)), size, pot }];
         });
         toast.success(`${product.name} added to cart`);
       },
@@ -124,7 +124,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             );
             if (existingIndex >= 0) {
               next = next.map((line, index) =>
-                index === existingIndex ? { ...line, qty: line.qty + 1 } : line,
+                index === existingIndex ? { ...line, qty: Math.min(99, line.qty + 1) } : line,
               );
             } else {
               next.push({

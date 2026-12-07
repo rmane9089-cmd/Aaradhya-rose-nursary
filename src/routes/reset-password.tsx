@@ -88,6 +88,7 @@ function RetailResetPasswordPage() {
       <div className="mx-auto max-w-md px-4 py-10">
         {token ? (
           <form
+            method="post"
             onSubmit={reset}
             className="rounded-2xl border border-border bg-card p-6 shadow-soft"
           >
@@ -122,6 +123,7 @@ function RetailResetPasswordPage() {
           </form>
         ) : (
           <form
+            method="post"
             onSubmit={request}
             className="rounded-2xl border border-border bg-card p-6 shadow-soft"
           >

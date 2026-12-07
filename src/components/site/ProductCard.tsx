@@ -111,6 +111,7 @@ export function ProductCard({
             type="button"
             onClick={() => toggleWishlist(product.slug)}
             aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={wished}
             className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-card/90 text-foreground shadow-soft transition-all hover:scale-110 hover:bg-card active:scale-90 sm:right-3 sm:top-3"
           >
             <Heart
@@ -125,7 +126,7 @@ export function ProductCard({
           <button
             type="button"
             onClick={() => setQuick(true)}
-            className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-card/95 py-2 text-sm font-medium text-foreground opacity-0 shadow-soft transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100"
+            className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-card/95 py-2 text-sm font-medium text-foreground opacity-0 shadow-soft transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100"
           >
             <Eye size={15} /> Quick View
           </button>
@@ -175,8 +176,9 @@ export function ProductCard({
               <button
                 type="button"
                 aria-label="Decrease quantity"
+                disabled={qty === 1}
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-primary"
+                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Minus size={14} />
               </button>
@@ -184,8 +186,9 @@ export function ProductCard({
               <button
                 type="button"
                 aria-label="Increase quantity"
+                disabled={qty === 99}
                 onClick={() => setQty((q) => Math.min(99, q + 1))}
-                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-primary"
+                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Plus size={14} />
               </button>

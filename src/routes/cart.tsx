@@ -85,8 +85,9 @@ function CartPage() {
                         <button
                           type="button"
                           aria-label="Decrease"
+                          disabled={line.qty === 1}
                           onClick={() => setQty(line, line.qty - 1)}
-                          className="h-11 w-11"
+                          className="h-11 w-11 disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           -
                         </button>
@@ -94,8 +95,9 @@ function CartPage() {
                         <button
                           type="button"
                           aria-label="Increase"
+                          disabled={line.qty === 99}
                           onClick={() => setQty(line, line.qty + 1)}
-                          className="h-11 w-11"
+                          className="h-11 w-11 disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           +
                         </button>
@@ -106,14 +108,14 @@ function CartPage() {
                           toggleWishlist(line.slug);
                           removeFromCart(line);
                         }}
-                        className="text-xs text-primary hover:underline"
+                        className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
                       >
                         Move to wishlist
                       </button>
                       <button
                         type="button"
                         onClick={() => removeFromCart(line)}
-                        className="inline-flex items-center gap-1 text-xs text-destructive"
+                        className="inline-flex min-h-11 items-center gap-1 text-xs text-destructive"
                       >
                         <Trash2 size={13} /> Remove
                       </button>

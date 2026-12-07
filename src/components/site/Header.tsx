@@ -36,8 +36,11 @@ export function Header({ searchProducts }: { searchProducts: ProductSearchItem[]
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const mobilePanelRef = useRef<HTMLDivElement>(null);
   const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const previousPathnameRef = useRef(pathname);
 
   useEffect(() => {
+    if (previousPathnameRef.current === pathname) return;
+    previousPathnameRef.current = pathname;
     setMobileOpen(false);
     setOpenMenu(null);
     setQuery("");
@@ -98,7 +101,7 @@ export function Header({ searchProducts }: { searchProducts: ProductSearchItem[]
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-cream/95 backdrop-blur">
-      <div className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:gap-6 lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-6 lg:px-8">
         <Link to="/" className="flex min-w-0 items-center">
           <img
             src={logoHorizontal}
@@ -385,13 +388,13 @@ export function Header({ searchProducts }: { searchProducts: ProductSearchItem[]
                 <div className="mb-4 grid grid-cols-2 gap-2">
                   <AppLink
                     to="/category/all"
-                    className="block rounded-full bg-primary px-3 py-2.5 text-center text-sm font-medium text-primary-foreground"
+                    className="flex min-h-12 items-center justify-center rounded-full bg-primary px-3 py-2.5 text-center text-sm font-medium leading-tight text-primary-foreground"
                   >
                     Retail Shop
                   </AppLink>
                   <AppLink
                     to="/wholesale"
-                    className="block rounded-full bg-leaf-deep px-3 py-2.5 text-center text-sm font-semibold text-background"
+                    className="flex min-h-12 items-center justify-center rounded-full bg-leaf-deep px-3 py-2.5 text-center text-sm font-semibold leading-tight text-background"
                   >
                     Wholesale Enquiry
                   </AppLink>

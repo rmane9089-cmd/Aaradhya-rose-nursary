@@ -67,7 +67,11 @@ function LoginPage() {
             Application submitted. Your account is pending admin verification.
           </div>
         ) : null}
-        <form onSubmit={submit} className="rounded-md border border-border bg-card p-6 shadow-soft">
+        <form
+          method="post"
+          onSubmit={submit}
+          className="rounded-md border border-border bg-card p-6 shadow-soft"
+        >
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-secondary text-primary">
             <LockKeyhole size={20} />
           </span>

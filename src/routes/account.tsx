@@ -312,7 +312,7 @@ function AccountPage() {
             </div>
           ) : null}
           {tab === "Change Password" ? (
-            <form onSubmit={savePassword} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <form method="post" onSubmit={savePassword} className="mt-4 grid gap-4 sm:grid-cols-2">
               <AccountField name="currentPassword" label="Current password" type="password" />
               <AccountField name="password" label="New password" type="password" minLength={8} />
               <AccountField

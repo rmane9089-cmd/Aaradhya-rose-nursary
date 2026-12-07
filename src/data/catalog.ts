@@ -19,6 +19,7 @@ import pKit from "@/assets/p-kit.webp";
 import pSnake from "@/assets/p-snake.webp";
 import { newIndoorImages, replacementIndoorImages } from "@/assets/Indoor-webp";
 import { outdoorImages } from "@/assets/Outdoor-plants";
+import { potImages } from "@/assets/POTS";
 
 export const images = {
   heroIndoor,
@@ -67,6 +68,9 @@ export type Product = {
   image: string;
   hoverImage: string;
   gallery: string[];
+  galleryLabels?: string[] | undefined;
+  galleryTitles?: string[] | undefined;
+  galleryDescriptions?: string[] | undefined;
   isClientProduct: boolean;
   inStock: boolean;
   isNew?: boolean | undefined;
@@ -140,6 +144,9 @@ function make(seed: Seed, i: number): Product {
     image: seed.image,
     hoverImage,
     gallery: seed.gallery ?? Array.from(new Set([seed.image, hoverImage])),
+    galleryLabels: seed.galleryLabels,
+    galleryTitles: seed.galleryTitles,
+    galleryDescriptions: seed.galleryDescriptions,
     isClientProduct: seed.gallery !== undefined,
     inStock: seed.inStock ?? true,
     isNew: seed.isNew ?? false,
@@ -534,39 +541,167 @@ const seeds: Seed[] = [
     moq: 20,
   },
   {
-    name: "Ceramic Planter Ivory",
+    id: "POT-001",
+    name: "Arty Round Plastic Pot - 6 Inch",
     category: "Pots & Planters",
-    price: 699,
-    mrp: 1099,
-    image: pPots,
-    hoverImage: pIndoor,
-    groups: ["essentials", "premium"],
-    botanical: "Glazed ceramic",
+    price: 149,
+    mrp: 229,
+    image: potImages.artyRound[0],
+    hoverImage: potImages.artyRound[1],
+    gallery: [...potImages.artyRound],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
     moq: 12,
+    potSize: "6 inch",
+    potType: "Plastic Pot",
     petSafe: true,
   },
   {
-    name: "Terracotta Pot Set of 4",
+    id: "POT-002",
+    name: "Dura Plastic Pot - 5 Inch",
     category: "Pots & Planters",
-    price: 549,
-    mrp: 849,
-    image: pPots,
-    hoverImage: pFlowering,
-    groups: ["essentials", "bestsellers"],
-    botanical: "Fired terracotta",
+    price: 99,
+    mrp: 149,
+    image: potImages.dura[0],
+    gallery: [...potImages.dura],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
     moq: 12,
+    potSize: "5 inch",
+    potType: "Plastic Pot",
+    petSafe: true,
   },
   {
-    name: "Self Watering Planter",
+    id: "POT-006",
+    name: "Classic White Pot - 8 Inch",
     category: "Pots & Planters",
-    price: 899,
-    mrp: 1299,
-    image: pPots,
-    hoverImage: pSnake,
-    groups: ["essentials", "new", "premium"],
-    botanical: "Recycled polymer",
+    price: 159,
+    mrp: 249,
+    image: potImages.classicEightInch[0],
+    hoverImage: potImages.classicEightInch[3],
+    gallery: [...potImages.classicEightInch],
+    galleryLabels: ["White", "White", "White", "Purple", "Purple", "Brown", "Black", "Black"],
+    galleryDescriptions: [
+      "A clean white 8-inch ribbed plastic pot that brightens indoor shelves, balconies and tabletops. Lightweight, durable and easy to clean.",
+      "An alternate front view of the white 8-inch ribbed plastic pot, showing its tapered shape and vertical textured finish.",
+      "A top view of the white 8-inch pot, showing the smooth interior and wide planting opening.",
+      "A vibrant purple 8-inch ribbed plastic pot that adds a bold pop of colour to indoor and balcony plants. Lightweight, durable and easy to clean.",
+      "A top view of the purple 8-inch pot, showing its planting space and drainage holes.",
+      "A warm brown 8-inch ribbed plastic pot with an earthy finish that complements foliage and flowering plants. Lightweight, durable and easy to clean.",
+      "A modern black 8-inch ribbed plastic pot that creates a strong contrast with green foliage. Lightweight, durable and easy to clean.",
+      "A top view of the black ribbed pot, showing its deep planting space and removable drainage base.",
+    ],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
     moq: 12,
-    inStock: false,
+    potSize: "8 inch",
+    potType: "White Plastic Pot",
+    description:
+      "A clean white 8-inch ribbed plastic pot that brightens indoor shelves, balconies and tabletops. Lightweight, durable and easy to clean.",
+    petSafe: true,
+  },
+  {
+    id: "POT-007",
+    name: "Ribbed Plastic Pot",
+    category: "Pots & Planters",
+    price: 199,
+    mrp: 299,
+    image: potImages.ribbed[0],
+    hoverImage: potImages.ribbed[1],
+    gallery: [...potImages.ribbed],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
+    moq: 12,
+    potType: "Ribbed Plastic Pot",
+    petSafe: true,
+  },
+  {
+    id: "POT-008",
+    name: "Grey & White Plastic Pot",
+    category: "Pots & Planters",
+    price: 199,
+    mrp: 299,
+    image: potImages.greyWhite[0],
+    hoverImage: potImages.greyWhite[1],
+    gallery: [...potImages.greyWhite],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
+    moq: 12,
+    potType: "Plastic Pot",
+    petSafe: true,
+  },
+  {
+    id: "POT-009",
+    name: "Orange Round Plastic Pot",
+    category: "Pots & Planters",
+    price: 149,
+    mrp: 229,
+    image: potImages.orangeRound[0],
+    gallery: [...potImages.orangeRound],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
+    moq: 12,
+    potType: "Round Plastic Pot",
+    petSafe: true,
+  },
+  {
+    id: "POT-010",
+    name: "Red Round Plastic Pot - 7 Inch",
+    category: "Pots & Planters",
+    price: 149,
+    mrp: 229,
+    image: potImages.redRound[0],
+    gallery: [...potImages.redRound],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
+    moq: 12,
+    potSize: "7 inch",
+    potType: "Round Plastic Pot",
+    petSafe: true,
+  },
+  {
+    id: "POT-011",
+    name: "White Round Plastic Pot - 5 Inch",
+    category: "Pots & Planters",
+    price: 99,
+    mrp: 149,
+    image: potImages.whiteRound[0],
+    gallery: [...potImages.whiteRound],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
+    moq: 12,
+    potSize: "5 inch",
+    potType: "Round Plastic Pot",
+    petSafe: true,
+  },
+  {
+    id: "POT-012",
+    name: "Colourful Nursery Pot",
+    category: "Pots & Planters",
+    price: 99,
+    mrp: 149,
+    image: potImages.nurseryRound[0],
+    hoverImage: potImages.nurseryRound[1],
+    gallery: [...potImages.nurseryRound],
+    groups: ["essentials", "new"],
+    botanical: "Durable plastic",
+    moq: 12,
+    potType: "Nursery Pot",
+    petSafe: true,
+  },
+  {
+    id: "POT-013",
+    name: "Colourful Decorative Stones",
+    category: "Pots & Planters",
+    price: 199,
+    mrp: 299,
+    image: potImages.decorativeStones[0],
+    gallery: [...potImages.decorativeStones],
+    groups: ["essentials", "new"],
+    botanical: "Decorative stone",
+    moq: 12,
+    potType: "Planter Decoration",
+    petSafe: true,
   },
   {
     name: "Gardening Tool Kit 5 Piece",
@@ -1217,13 +1352,110 @@ const seeds: Seed[] = [
   },
 ];
 
+type VariantGroup = {
+  canonicalSlug: string;
+  name: string;
+  variantSlugs: string[];
+};
+
+function mergeVariantGroups(items: Product[], groups: VariantGroup[]) {
+  let mergedItems = [...items];
+
+  for (const group of groups) {
+    const variants = group.variantSlugs
+      .map((slug) => mergedItems.find((product) => product.slug === slug))
+      .filter((product): product is Product => Boolean(product));
+    const canonical = variants.find((product) => product.slug === group.canonicalSlug);
+    if (!canonical || variants.length < 2) continue;
+
+    const gallery = variants.flatMap((product) => product.gallery);
+    const galleryLabels = variants.flatMap((product) =>
+      product.gallery.map(() => product.name.replace(/\s*-\s*\d+\s*Inch.*$/i, "")),
+    );
+    const galleryTitles = variants.flatMap((product) => product.gallery.map(() => product.name));
+    const galleryDescriptions = variants.flatMap((product) =>
+      product.gallery.map(() => product.description),
+    );
+    const mergedSlugs = new Set(group.variantSlugs.filter((slug) => slug !== group.canonicalSlug));
+
+    mergedItems = mergedItems
+      .filter((product) => !mergedSlugs.has(product.slug))
+      .map((product) =>
+        product.slug === group.canonicalSlug
+          ? {
+              ...canonical,
+              name: group.name,
+              image: gallery[0] ?? canonical.image,
+              hoverImage: gallery[1] ?? gallery[0] ?? canonical.hoverImage,
+              gallery,
+              galleryLabels,
+              galleryTitles,
+              galleryDescriptions,
+              description: `Choose your preferred ${group.name.toLowerCase()} variety from the gallery. Each selection is nursery-grown and supplied ready for Indian home conditions.`,
+              isClientProduct: true,
+            }
+          : product,
+      );
+  }
+
+  return mergedItems;
+}
+
+const variantGroups: VariantGroup[] = [
+  {
+    canonicalSlug: "anthurium-brown-5-inch-pot",
+    name: "Anthurium Colour Varieties - 5 Inch Pot",
+    variantSlugs: [
+      "anthurium-brown-5-inch-pot",
+      "anthurium-orange-5-inch-pot",
+      "anthurium-pink-5-inch-pot",
+      "anthurium-pink-variegated-5-inch-pot",
+      "anthurium-red-5-inch-pot",
+      "anthurium-red-vine-5-inch-pot",
+      "anthurium-white-5-inch-pot",
+    ],
+  },
+  {
+    canonicalSlug: "chrysanthemum-brownie-5-inch-pot",
+    name: "Chrysanthemum Colour Varieties - 5 Inch Pot",
+    variantSlugs: ["chrysanthemum-brownie-5-inch-pot", "chrysanthemum-yellow-5-inch-pot"],
+  },
+  {
+    canonicalSlug: "syngonium-airo-green-5-inch-pot",
+    name: "Syngonium Colour Varieties - 5 Inch Pot",
+    variantSlugs: [
+      "syngonium-airo-green-5-inch-pot",
+      "syngonium-albo-white-5-inch-pot",
+      "syngonium-brownie-5-inch-pot",
+      "syngonium-pink-perfection-5-inch-pot",
+    ],
+  },
+  {
+    canonicalSlug: "variegated-pink-rubber-plant-5-inch-white-pot",
+    name: "Variegated Rubber Plant - 5 Inch White Pot",
+    variantSlugs: [
+      "variegated-pink-rubber-plant-5-inch-white-pot",
+      "variegated-white-rubber-plant-5-inch-white-pot",
+    ],
+  },
+];
+
+const retiredBundledProductSlugs = new Set([
+  "hibiscus-plant",
+  "rose-plant-desi-red",
+  "tulsi-plant",
+]);
+
 let legacySeedIndex = 0;
 // Keep the build-time catalogue immutable. Route loaders replace `products` with
 // request-specific data for rendering, so using that mutable export as the
 // server fallback can permanently shrink a warm server instance (for example,
 // the home loader intentionally returns only eight featured products).
-export const bundledProducts: Product[] = seeds.map((seed) =>
-  make(seed, seed.id ? -1 : legacySeedIndex++),
+export const bundledProducts: Product[] = mergeVariantGroups(
+  seeds
+    .map((seed) => make(seed, seed.id ? -1 : legacySeedIndex++))
+    .filter((product) => !retiredBundledProductSlugs.has(product.slug)),
+  variantGroups,
 );
 export let products: Product[] = [...bundledProducts];
 

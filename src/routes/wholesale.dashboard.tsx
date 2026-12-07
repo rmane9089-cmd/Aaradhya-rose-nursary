@@ -707,7 +707,7 @@ function ChangePassword({ navigate }: { navigate: ReturnType<typeof useNavigate>
         title="Change Password"
         subtitle="Changing your password signs out other sessions."
       />
-      <form onSubmit={submit} className="max-w-lg space-y-4 border-y py-6">
+      <form method="post" onSubmit={submit} className="max-w-lg space-y-4 border-y py-6">
         {[
           ["currentPassword", "Current password"],
           ["password", "New password"],

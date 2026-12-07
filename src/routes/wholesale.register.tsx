@@ -161,6 +161,7 @@ function RegistrationPage() {
           ))}
         </ol>
         <form
+          method="post"
           onSubmit={submit}
           noValidate
           className="rounded-md border border-border bg-card p-5 shadow-soft sm:p-8"

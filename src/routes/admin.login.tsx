@@ -43,6 +43,7 @@ function AdminLogin() {
   return (
     <div className="grid min-h-[70vh] place-items-center px-4">
       <form
+        method="post"
         onSubmit={submit}
         className="w-full max-w-sm border border-border bg-card p-6 shadow-soft"
       >

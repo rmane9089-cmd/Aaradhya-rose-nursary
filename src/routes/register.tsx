@@ -60,6 +60,7 @@ function RetailRegisterPage() {
       />
       <div className="mx-auto max-w-lg px-4 py-12">
         <form
+          method="post"
           onSubmit={submit}
           className="rounded-2xl border border-border bg-card p-6 shadow-soft"
         >

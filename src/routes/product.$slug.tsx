@@ -89,12 +89,19 @@ function ProductPage() {
       markViewed(product.slug);
       setSize(product.potSize);
       setPot(product.potType);
+      setActive(0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   if (!product) return null;
   const gallery = product.gallery;
+  const activeGalleryLabel = product.galleryLabels?.[active];
+  const activeName =
+    product.galleryTitles?.[active] ??
+    (activeGalleryLabel ? `Classic ${activeGalleryLabel} Pot - ${product.potSize}` : product.name);
+  const activeDescription = product.galleryDescriptions?.[active] ?? product.description;
+  const isPotVariant = product.categorySlug === "pots-planters";
   const price = priceOf(product);
   const isPlant = ["indoor-plants", "outdoor-plants", "flowering-plants"].includes(
     product.categorySlug,
@@ -107,7 +114,13 @@ function ProductPage() {
     .map((s) => getProduct(s))
     .filter(Boolean)
     .slice(0, 8) as typeof products;
-  const addProduct = () => addToCart(product.slug, qty, size, pot);
+  const addProduct = () =>
+    addToCart(
+      product.slug,
+      qty,
+      size,
+      activeGalleryLabel && !isPotVariant ? `${activeGalleryLabel} · ${pot}` : pot,
+    );
   const buyProduct = () => {
     addProduct();
     void navigate({ to: "/checkout" });
@@ -128,7 +141,7 @@ function ProductPage() {
             <div className="overflow-hidden rounded-3xl border border-border bg-card">
               <img
                 src={gallery[active]}
-                alt={product.name}
+                alt={activeName}
                 width={800}
                 height={800}
                 className="aspect-square w-full object-cover transition-transform duration-500 hover:scale-110"
@@ -139,18 +152,38 @@ function ProductPage() {
                 <button
                   key={i}
                   type="button"
-                  onClick={() => setActive(i)}
-                  aria-label={`View image ${i + 1}`}
-                  className={`h-20 w-20 overflow-hidden rounded-xl border ${i === active ? "border-primary" : "border-border"}`}
+                  onClick={() => {
+                    setActive(i);
+                    const label = product.galleryLabels?.[i];
+                    if (label && isPotVariant) setPot(`${label} Plastic Pot`);
+                  }}
+                  aria-label={
+                    product.galleryLabels?.[i]
+                      ? `Select ${product.galleryLabels[i]} pot`
+                      : `View image ${i + 1}`
+                  }
+                  aria-pressed={i === active}
+                  className={`overflow-hidden rounded-xl border ${i === active ? "border-primary ring-2 ring-primary/20" : "border-border"}`}
                 >
-                  <img src={g} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <img src={g} alt="" loading="lazy" className="h-20 w-20 object-cover" />
+                  {product.galleryLabels?.[i] ? (
+                    <span className="block px-1 py-1 text-xs font-medium">
+                      {product.galleryLabels[i]}
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="min-w-0">
-            <h1 className="font-display text-3xl text-leaf-deep">{product.name}</h1>
+            <h1 className="font-display text-3xl text-leaf-deep">{activeName}</h1>
+            {activeGalleryLabel ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {isPotVariant ? "Selected colour" : "Selected variant"}:{" "}
+                <span className="font-semibold text-foreground">{activeGalleryLabel}</span>
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <Stars rating={product.rating} />{" "}
               <span>
@@ -233,8 +266,9 @@ function ProductPage() {
                 <button
                   type="button"
                   aria-label="Decrease quantity"
+                  disabled={qty === 1}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="h-11 w-11"
+                  className="h-11 w-11 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   -
                 </button>
@@ -242,8 +276,9 @@ function ProductPage() {
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => setQty((q) => q + 1)}
-                  className="h-11 w-11"
+                  disabled={qty === 99}
+                  onClick={() => setQty((q) => Math.min(99, q + 1))}
+                  className="h-11 w-11 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   +
                 </button>
@@ -339,7 +374,7 @@ function ProductPage() {
             <Accordion type="single" collapsible className="mt-8" defaultValue="desc">
               <AccordionItem value="desc">
                 <AccordionTrigger>Product Description</AccordionTrigger>
-                <AccordionContent>{product.description}</AccordionContent>
+                <AccordionContent>{activeDescription}</AccordionContent>
               </AccordionItem>
               <AccordionItem value="care">
                 <AccordionTrigger>Plant Care Guide</AccordionTrigger>

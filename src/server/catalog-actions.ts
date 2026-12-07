@@ -46,6 +46,25 @@ function jsonArray(value: unknown): string[] {
 const bundledBySlug = new Map(bundledProducts.map((product) => [product.slug, product]));
 const isSourceOnlyImage = (path: string) =>
   /^(?:\/src\/|src\/|@\/|\.\.?\/src\/)/i.test(path.trim());
+const retiredProductSlugs = new Set([
+  "ceramic-planter-ivory",
+  "terracotta-pot-set-of-4",
+  "self-watering-planter",
+  "hibiscus-plant",
+  "rose-plant-desi-red",
+  "tulsi-plant",
+  "anthurium-orange-5-inch-pot",
+  "anthurium-pink-5-inch-pot",
+  "anthurium-pink-variegated-5-inch-pot",
+  "anthurium-red-5-inch-pot",
+  "anthurium-red-vine-5-inch-pot",
+  "anthurium-white-5-inch-pot",
+  "chrysanthemum-yellow-5-inch-pot",
+  "syngonium-albo-white-5-inch-pot",
+  "syngonium-brownie-5-inch-pot",
+  "syngonium-pink-perfection-5-inch-pot",
+  "variegated-white-rubber-plant-5-inch-white-pot",
+]);
 
 async function loadRetailCatalog() {
   if (!isDatabaseConfigured) return bundledCatalog();
@@ -87,71 +106,87 @@ async function loadRetailCatalog() {
     set.add(Number(item.product_id));
     offerProductMap.set(Number(item.offer_id), set);
   }
-  const products: Product[] = rows.map((row) => {
-    const bundledProduct = bundledBySlug.get(String(row.slug));
-    const storedGallery = imageMap.get(Number(row.id)) ?? [];
-    if (!storedGallery.length && row.image) storedGallery.push(String(row.image));
-    const usesBundledImages = storedGallery.some(isSourceOnlyImage) || !storedGallery.length;
-    const gallery = storedGallery.map((path, index) =>
-      isSourceOnlyImage(path)
-        ? bundledProduct?.gallery[index] || bundledProduct?.image || ""
-        : path,
-    );
-    if (!gallery.length && bundledProduct?.image) gallery.push(...bundledProduct.gallery);
-    const groups = jsonArray(row.product_groups);
-    if (row.featured && !groups.includes("bestsellers")) groups.push("bestsellers");
-    if (row.is_new && !groups.includes("new")) groups.push("new");
-    const offer = offers.find((candidate) => {
-      const selected = offerProductMap.get(Number(candidate.id));
-      if (selected?.size) return selected.has(Number(row.id));
-      return !candidate.category_id || Number(candidate.category_id) === Number(row.category_id);
+  const products: Product[] = rows
+    .filter(
+      (row) =>
+        !["POT-003", "POT-004", "POT-005"].includes(String(row.source_id)) &&
+        !retiredProductSlugs.has(String(row.slug)),
+    )
+    .map((row) => {
+      const bundledProduct = bundledBySlug.get(String(row.slug));
+      const storedGallery = imageMap.get(Number(row.id)) ?? [];
+      if (!storedGallery.length && row.image) storedGallery.push(String(row.image));
+      const usesBundledImages = storedGallery.some(isSourceOnlyImage) || !storedGallery.length;
+      let gallery = storedGallery.map((path, index) =>
+        isSourceOnlyImage(path)
+          ? bundledProduct?.gallery[index] || bundledProduct?.image || ""
+          : path,
+      );
+      if (!gallery.length && bundledProduct?.image) gallery.push(...bundledProduct.gallery);
+      if (bundledProduct?.galleryLabels?.length) gallery = [...bundledProduct.gallery];
+      const groups = jsonArray(row.product_groups);
+      if (row.featured && !groups.includes("bestsellers")) groups.push("bestsellers");
+      if (row.is_new && !groups.includes("new")) groups.push("new");
+      const offer = offers.find((candidate) => {
+        const selected = offerProductMap.get(Number(candidate.id));
+        if (selected?.size) return selected.has(Number(row.id));
+        return !candidate.category_id || Number(candidate.category_id) === Number(row.category_id);
+      });
+      return {
+        id: String(row.source_id || `DB-${row.id}`),
+        slug: String(row.slug),
+        name:
+          (bundledProduct?.galleryLabels?.length ? bundledProduct.name : undefined) ||
+          String(row.name),
+        category: String(row.category),
+        categorySlug: String(row.category_slug),
+        groups,
+        price: Number(row.retail_price),
+        mrp: Math.max(Number(row.mrp || 0), Number(row.retail_price)),
+        wholesalePrice: Number(row.wholesale_price),
+        moq: Number(row.minimum_quantity),
+        rating: Number(row.rating || 0),
+        reviews: Number(row.review_count || 0),
+        image:
+          (usesBundledImages ? bundledProduct?.image : undefined) ||
+          gallery[0] ||
+          String(row.image || ""),
+        hoverImage:
+          (usesBundledImages ? bundledProduct?.hoverImage : undefined) ||
+          gallery[1] ||
+          gallery[0] ||
+          String(row.image || ""),
+        gallery,
+        galleryLabels: bundledProduct?.galleryLabels,
+        galleryTitles: bundledProduct?.galleryTitles,
+        galleryDescriptions: bundledProduct?.galleryDescriptions,
+        isClientProduct: gallery.length > 1,
+        inStock: Number(row.stock) > 0,
+        isNew: Boolean(row.is_new),
+        wholesale: Boolean(row.wholesale_enabled),
+        botanical: String(row.botanical || "Plantae sp."),
+        sunlight: row.sunlight || "Bright Indirect",
+        water: row.water_requirement || "Medium",
+        size: row.size_label || "Medium",
+        potSize: String(row.pot_size || "6 inch"),
+        potType:
+          (bundledProduct?.galleryLabels?.length ? bundledProduct.potType : undefined) ||
+          String(row.pot_type || "Nursery Pot"),
+        placement: row.placement || "Indoor",
+        petSafe: Boolean(row.pet_safe),
+        difficulty: row.difficulty || "Easy",
+        description:
+          (bundledProduct?.galleryLabels?.length ? bundledProduct.description : undefined) ||
+          String(row.description || ""),
+        care: jsonArray(row.care_instructions),
+        offerId: offer ? Number(offer.id) : undefined,
+        offerName: offer ? String(offer.name) : undefined,
+        offerType: offer?.offer_type,
+        offerValue: offer ? Number(offer.discount_value) : undefined,
+        offerBuyQuantity: offer ? Number(offer.buy_quantity) : undefined,
+        offerRewardQuantity: offer ? Number(offer.reward_quantity) : undefined,
+      } as Product;
     });
-    return {
-      id: String(row.source_id || `DB-${row.id}`),
-      slug: String(row.slug),
-      name: String(row.name),
-      category: String(row.category),
-      categorySlug: String(row.category_slug),
-      groups,
-      price: Number(row.retail_price),
-      mrp: Math.max(Number(row.mrp || 0), Number(row.retail_price)),
-      wholesalePrice: Number(row.wholesale_price),
-      moq: Number(row.minimum_quantity),
-      rating: Number(row.rating || 0),
-      reviews: Number(row.review_count || 0),
-      image:
-        (usesBundledImages ? bundledProduct?.image : undefined) ||
-        gallery[0] ||
-        String(row.image || ""),
-      hoverImage:
-        (usesBundledImages ? bundledProduct?.hoverImage : undefined) ||
-        gallery[1] ||
-        gallery[0] ||
-        String(row.image || ""),
-      gallery,
-      isClientProduct: gallery.length > 1,
-      inStock: Number(row.stock) > 0,
-      isNew: Boolean(row.is_new),
-      wholesale: Boolean(row.wholesale_enabled),
-      botanical: String(row.botanical || "Plantae sp."),
-      sunlight: row.sunlight || "Bright Indirect",
-      water: row.water_requirement || "Medium",
-      size: row.size_label || "Medium",
-      potSize: String(row.pot_size || "6 inch"),
-      potType: String(row.pot_type || "Nursery Pot"),
-      placement: row.placement || "Indoor",
-      petSafe: Boolean(row.pet_safe),
-      difficulty: row.difficulty || "Easy",
-      description: String(row.description || ""),
-      care: jsonArray(row.care_instructions),
-      offerId: offer ? Number(offer.id) : undefined,
-      offerName: offer ? String(offer.name) : undefined,
-      offerType: offer?.offer_type,
-      offerValue: offer ? Number(offer.discount_value) : undefined,
-      offerBuyQuantity: offer ? Number(offer.buy_quantity) : undefined,
-      offerRewardQuantity: offer ? Number(offer.reward_quantity) : undefined,
-    } as Product;
-  });
   return {
     products,
     categories: categories.map((category) => ({
