@@ -8,12 +8,12 @@ export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>) => ({ q: String(search["q"] ?? "") }),
   head: () => ({
     meta: [
-      { title: "Search Results — Aaradhya rose nursary" },
+      { title: "Search Results | Aaradhya Rose Nursery" },
       {
         name: "description",
-        content: "Search plants, seeds, pots and gardening products at Aaradhya rose nursary.",
+        content: "Search plants, seeds, pots and gardening products at Aaradhya Rose Nursery.",
       },
-      { property: "og:title", content: "Search — Aaradhya rose nursary" },
+      { property: "og:title", content: "Search | Aaradhya Rose Nursery" },
       { property: "og:description", content: "Find the right plant for your home or business." },
       { name: "robots", content: "noindex" },
     ],

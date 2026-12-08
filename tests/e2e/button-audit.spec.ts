@@ -68,10 +68,9 @@ async function expectUsableButtons(page: Page) {
 }
 
 test.describe("button layout audit", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "The full viewport matrix runs once.");
-
   for (const width of requestedWidths) {
-    test(`${width}px keeps catalog actions visible and aligned`, async ({ page }) => {
+    test(`${width}px keeps catalog actions visible and aligned`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium", "The full viewport matrix runs once.");
       await page.setViewportSize({ width, height: width < 768 ? 900 : 1000 });
       await page.goto("/category/all");
       await waitForHydration(page);
@@ -90,8 +89,9 @@ test.describe("button layout audit", () => {
   }
 });
 
-test("representative pages expose named, unclipped buttons", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "The route inventory runs once.");
+test("representative pages expose named, unclipped buttons", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "The route inventory runs once.");
+  testInfo.setTimeout(90_000);
   for (const width of [320, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of representativeRoutes) {
@@ -188,8 +188,11 @@ test("credential forms never expose passwords through GET fallbacks", async ({ p
   }
 });
 
-test("admin navigation and action buttons remain usable", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "The authenticated admin audit runs once in Chromium.");
+test("admin navigation and action buttons remain usable", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium",
+    "The authenticated admin audit runs once in Chromium.",
+  );
   const email = process.env["ADMIN_AUDIT_EMAIL"];
   const password = process.env["ADMIN_AUDIT_PASSWORD"];
   test.skip(!email || !password, "Set the isolated audit-admin credentials to exercise the panel.");

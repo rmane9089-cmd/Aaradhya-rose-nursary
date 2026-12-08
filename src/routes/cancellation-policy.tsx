@@ -6,12 +6,12 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/cancellation-policy")({
   head: () => ({
     meta: [
-      { title: "Cancellation Policy — Aaradhya rose nursary" },
+      { title: "Cancellation Policy | Aaradhya Rose Nursery" },
       {
         name: "description",
         content: "How to cancel or amend a retail or wholesale nursery order.",
       },
-      { property: "og:title", content: "Cancellation Policy — Aaradhya rose nursary" },
+      { property: "og:title", content: "Cancellation Policy | Aaradhya Rose Nursery" },
       {
         property: "og:description",
         content: "How to cancel or amend a retail or wholesale nursery order.",

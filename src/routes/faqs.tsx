@@ -12,11 +12,18 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/faqs")({
   head: () => ({
     meta: [
-      { title: "Frequently Asked Questions | Aaradhya Rose Nursery" },
+      { title: "Plant Delivery & Wholesale FAQs | Aaradhya Rose Nursery" },
       {
         name: "description",
-        content: "Answers about ordering, delivery, plant care and wholesale purchases.",
+        content:
+          "Direct answers about plant ordering, delivery availability, damaged orders, payments and wholesale quotations from Aaradhya Rose Nursery.",
       },
+      { property: "og:title", content: "Plant Delivery & Wholesale FAQs" },
+      {
+        property: "og:description",
+        content: "Answers about ordering plants, delivery and bulk enquiries.",
+      },
+      { property: "og:url", content: absolutePublicUrl("/faqs") },
     ],
     links: [{ rel: "canonical", href: absolutePublicUrl("/faqs") }],
   }),

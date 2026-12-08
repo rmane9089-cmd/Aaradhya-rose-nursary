@@ -42,6 +42,8 @@ try {
     tableNames.has("retail_orders") &&
     tableNames.has("retail_order_items") &&
     (retailCustomerColumn?.is_nullable ?? retailCustomerColumn?.IS_NULLABLE) === "YES";
+  const retailAccountReady = tableNames.has("retail_addresses");
+  const retailPasswordResetReady = tableNames.has("retail_password_reset_tokens");
   const documentStorageReady = Boolean(documentContentColumn);
   const [legacyDocuments] = documentStorageReady
     ? await connection.query("SELECT count(*) count FROM customer_documents WHERE content IS NULL")
@@ -51,6 +53,10 @@ try {
   console.log(`Products: ${Number(products[0]?.total || 0)}`);
   console.log(`Indoor products: ${Number(products[0]?.indoor || 0)}`);
   console.log(`Retail order schema: ${retailReady ? "ready" : "upgrade required"}`);
+  console.log(`Retail address schema: ${retailAccountReady ? "ready" : "upgrade required"}`);
+  console.log(
+    `Retail password reset schema: ${retailPasswordResetReady ? "ready" : "upgrade required"}`,
+  );
   console.log(`Private document storage: ${documentStorageReady ? "ready" : "upgrade required"}`);
   if (documentStorageReady)
     console.log(`Legacy documents awaiting import: ${Number(legacyDocuments[0]?.count || 0)}`);

@@ -11,8 +11,18 @@ const mapUrl =
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contact Aaradhya Rose Nursery" },
-      { name: "description", content: "Contact us for plant orders, nursery visits and support." },
+      { title: "Contact Aaradhya Rose Nursery | Talegaon, Pune" },
+      {
+        name: "description",
+        content:
+          "Contact or visit Aaradhya Rose Nursery at Survey No. 42, Green Belt Road, Talegaon, Pune for retail and wholesale plant enquiries.",
+      },
+      { property: "og:title", content: "Contact Aaradhya Rose Nursery | Talegaon, Pune" },
+      {
+        property: "og:description",
+        content: "Call, WhatsApp or visit our plant nursery in Talegaon, Pune.",
+      },
+      { property: "og:url", content: absolutePublicUrl("/contact") },
     ],
     links: [{ rel: "canonical", href: absolutePublicUrl("/contact") }],
   }),
@@ -27,7 +37,7 @@ function ContactPage() {
   ] as const;
   const socialLinks = [
     [Instagram, "Instagram", "@aaradhya.rose.nursury", contact.instagramHref],
-    [Facebook, "Facebook", "Aaradhya Rose Nursury", contact.facebookHref],
+    [Facebook, "Facebook", "Aaradhya Rose Nursery", contact.facebookHref],
   ] as const;
   return (
     <div>
@@ -82,7 +92,7 @@ function ContactPage() {
       <section aria-labelledby="nursery-location" className="w-full">
         <div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6 lg:px-8">
           <h2 id="nursery-location" className="font-display text-2xl text-leaf-deep sm:text-3xl">
-            Find Aaradhya Rose Nursury
+            Find Aaradhya Rose Nursery
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Use the map below for directions to our nursery.
@@ -90,7 +100,7 @@ function ContactPage() {
         </div>
         <iframe
           src={mapUrl}
-          title="Aaradhya Rose Nursury location on Google Maps"
+          title="Aaradhya Rose Nursery location on Google Maps"
           className="h-[420px] w-full border-0 sm:h-[500px]"
           allowFullScreen
           loading="lazy"

@@ -25,12 +25,12 @@ export const Route = createFileRoute("/account")({
   },
   head: () => ({
     meta: [
-      { title: "My Account — Aaradhya rose nursary" },
+      { title: "My Account | Aaradhya Rose Nursery" },
       {
         name: "description",
         content: "Manage your profile, recent delivery address, orders and saved products.",
       },
-      { property: "og:title", content: "My Account — Aaradhya rose nursary" },
+      { property: "og:title", content: "My Account | Aaradhya Rose Nursery" },
       { property: "og:description", content: "Your nursery account dashboard." },
       { name: "robots", content: "noindex" },
     ],

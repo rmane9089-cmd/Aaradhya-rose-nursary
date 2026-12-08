@@ -6,15 +6,15 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms and Conditions — Aaradhya rose nursary" },
+      { title: "Terms and Conditions | Aaradhya Rose Nursery" },
       {
         name: "description",
-        content: "The terms that govern the use of the Aaradhya rose nursary website and services.",
+        content: "The terms that govern the use of the Aaradhya Rose Nursery website and services.",
       },
-      { property: "og:title", content: "Terms and Conditions — Aaradhya rose nursary" },
+      { property: "og:title", content: "Terms and Conditions | Aaradhya Rose Nursery" },
       {
         property: "og:description",
-        content: "The terms that govern the use of the Aaradhya rose nursary website and services.",
+        content: "The terms that govern the use of the Aaradhya Rose Nursery website and services.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absolutePublicUrl("/terms") },
@@ -51,7 +51,7 @@ function Terms() {
     <div>
       <PageHeader
         title="Terms and Conditions"
-        subtitle="The terms that govern the use of the Aaradhya rose nursary website and services."
+        subtitle="The terms that govern the use of the Aaradhya Rose Nursery website and services."
         trail={[{ label: "Terms and Conditions" }]}
       />
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">

@@ -12,9 +12,10 @@ export const Route = createFileRoute("/blogs_/$slug")({
   },
   head: ({ loaderData }) => {
     const title = loaderData
-      ? `${loaderData.title} — Aaradhya rose nursary`
-      : "Garden Journal — Aaradhya rose nursary";
+      ? `${loaderData.title} | Aaradhya Rose Nursery`
+      : "Garden Journal | Aaradhya Rose Nursery";
     const description = loaderData?.excerpt ?? "Practical gardening advice from our nursery.";
+    const canonical = absolutePublicUrl(`/blogs/${loaderData?.slug ?? ""}`);
     return {
       meta: [
         { title },
@@ -24,15 +25,61 @@ export const Route = createFileRoute("/blogs_/$slug")({
         { property: "og:type", content: "article" },
         {
           property: "og:url",
-          content: absolutePublicUrl(`/blogs/${loaderData?.slug ?? ""}`),
+          content: canonical,
         },
+        ...(loaderData
+          ? [
+              { property: "og:image", content: absolutePublicUrl(loaderData.image) },
+              { property: "article:published_time", content: loaderData.datePublished },
+              { name: "twitter:title", content: title },
+              { name: "twitter:description", content: description },
+              { name: "twitter:image", content: absolutePublicUrl(loaderData.image) },
+            ]
+          : []),
       ],
-      links: [
-        {
-          rel: "canonical",
-          href: absolutePublicUrl(`/blogs/${loaderData?.slug ?? ""}`),
-        },
-      ],
+      links: [{ rel: "canonical", href: canonical }],
+      scripts: loaderData
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@graph": [
+                  {
+                    "@type": "BlogPosting",
+                    "@id": `${canonical}#article`,
+                    headline: loaderData.title,
+                    description,
+                    image: [absolutePublicUrl(loaderData.image)],
+                    datePublished: loaderData.datePublished,
+                    author: { "@type": "Person", name: loaderData.author },
+                    publisher: { "@id": absolutePublicUrl("/#business") },
+                    mainEntityOfPage: canonical,
+                    inLanguage: "en-IN",
+                  },
+                  {
+                    "@type": "BreadcrumbList",
+                    itemListElement: [
+                      {
+                        "@type": "ListItem",
+                        position: 1,
+                        name: "Home",
+                        item: absolutePublicUrl("/"),
+                      },
+                      {
+                        "@type": "ListItem",
+                        position: 2,
+                        name: "Garden Journal",
+                        item: absolutePublicUrl("/blogs"),
+                      },
+                      { "@type": "ListItem", position: 3, name: loaderData.title },
+                    ],
+                  },
+                ],
+              }),
+            },
+          ]
+        : [],
     };
   },
   component: BlogPostPage,

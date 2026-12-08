@@ -103,7 +103,27 @@ try {
     CONSTRAINT fk_retail_item_order FOREIGN KEY (order_id) REFERENCES retail_orders(id) ON DELETE CASCADE,
     CONSTRAINT fk_retail_item_product FOREIGN KEY (product_id) REFERENCES products(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
-  console.log("Catalogue, private document and retail order schema upgrade complete.");
+  await connection.query(`CREATE TABLE IF NOT EXISTS retail_addresses (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NOT NULL,
+    label VARCHAR(60) NOT NULL DEFAULT 'Home', recipient_name VARCHAR(120) NOT NULL,
+    mobile VARCHAR(20) NOT NULL, address_line TEXT NOT NULL, city VARCHAR(100) NOT NULL,
+    state VARCHAR(100) NOT NULL, pin_code VARCHAR(10) NOT NULL, is_default TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_retail_address_customer (customer_id,is_default,id),
+    CONSTRAINT fk_retail_address_customer FOREIGN KEY (customer_id) REFERENCES retail_customers(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  await connection.query(`CREATE TABLE IF NOT EXISTS retail_password_reset_tokens (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NOT NULL,
+    token_hash VARCHAR(255) NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_retail_reset_token (token_hash),
+    KEY idx_retail_reset_customer (customer_id),
+    CONSTRAINT fk_retail_reset_customer FOREIGN KEY (customer_id) REFERENCES retail_customers(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  console.log(
+    "Catalogue, private document, retail order, address and password-reset schema upgrade complete.",
+  );
 } finally {
   await connection.end();
 }

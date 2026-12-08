@@ -44,21 +44,29 @@ export const Route = createFileRoute("/")({
   loader: () => getHomeCatalog(),
   head: () => ({
     meta: [
-      { title: "Aaradhya rose nursary — Buy Plants, Seeds & Garden Supplies" },
+      { title: "Buy Plants Online India | Aaradhya Rose Nursery, Pune" },
       {
         name: "description",
         content:
-          "Nursery-grown plants, premium seeds, pots and gardening essentials delivered across India. Retail shopping and wholesale B2B pricing.",
+          "Shop indoor plants, outdoor plants, seeds and gardening essentials at Aaradhya Rose Nursery, Talegaon, Pune. Retail and wholesale plant supply across India.",
       },
-      { property: "og:title", content: "Aaradhya rose nursary — Plants, Seeds & Gardening" },
+      {
+        property: "og:title",
+        content: "Buy Plants Online India | Aaradhya Rose Nursery, Pune",
+      },
       {
         property: "og:description",
         content:
-          "Healthy plants delivered safely across India. Retail and wholesale nursery supply.",
+          "Shop plants, seeds and gardening essentials from our retail and wholesale nursery in Talegaon, Pune.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absolutePublicUrl("/") },
       { property: "og:image", content: absolutePublicUrl(heroSlides[0]!.image) },
+      { name: "twitter:title", content: "Buy Plants Online India | Aaradhya Rose Nursery" },
+      {
+        name: "twitter:description",
+        content: "Retail and wholesale plants, seeds and gardening essentials from Talegaon, Pune.",
+      },
       { name: "twitter:image", content: absolutePublicUrl(heroSlides[0]!.image) },
     ],
     links: [
@@ -208,7 +216,7 @@ function Home() {
         <div className="grid overflow-hidden rounded-2xl bg-leaf-deep text-primary-foreground md:grid-cols-[1.05fr_0.95fr]">
           <img
             src={nurseryAboutSection}
-            alt="Plants at Aaradhya rose nursary in Pune"
+            alt="Plants at Aaradhya Rose Nursery in Talegaon, Pune"
             loading="lazy"
             className="h-64 w-full object-cover md:h-full md:min-h-[360px]"
           />
@@ -229,6 +237,46 @@ function Home() {
             >
               A little more about us <span aria-hidden="true">→</span>
             </AppLink>
+          </div>
+        </div>
+      </section>
+
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+            Talegaon Dabhade, Pune
+          </p>
+          <h2 className="mt-3 font-display text-3xl text-leaf-deep">
+            A plant nursery for home, wholesale and project requirements
+          </h2>
+          <p className="mt-4 max-w-4xl text-sm leading-7 text-muted-foreground">
+            Aaradhya Rose Nursery supplies indoor plants, outdoor plants, flowering plants, seeds
+            and gardening products from Talegaon, Pune. Retail customers can shop the online
+            catalogue, while nurseries, landscapers, offices and other businesses can request a
+            quotation for bulk requirements.
+          </p>
+          <div className="mt-7 grid gap-6 md:grid-cols-3">
+            <div>
+              <h3 className="font-semibold text-foreground">Where is the nursery located?</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                The nursery is at Survey No. 42, Green Belt Road, Talegaon, Pune, Maharashtra
+                410507. Check the contact page for opening hours and directions.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">Can I buy plants online?</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Yes. Browse current products, review care information and add available items to the
+                cart. Delivery is confirmed for your destination during ordering.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">Do you supply plants in bulk?</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Yes. Submit the required products, quantities and destination through the wholesale
+                enquiry form to receive current availability and a quotation.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -342,7 +390,7 @@ function Home() {
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <img
             src={images.corporateImg}
-            alt="Office plant setup by Aaradhya rose nursary"
+            alt="Office plant selection from Aaradhya Rose Nursery"
             loading="lazy"
             className="h-72 w-full rounded-3xl object-cover"
           />

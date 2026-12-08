@@ -1,305 +1,239 @@
-# Aaradhya Rose Nursery — E-commerce QA & Production Readiness Report
+# Aaradhya Rose Nursery E-commerce QA and Production Readiness Report
 
-**Audit date:** 2 December 2026 (Asia/Calcutta)
+**Audit date:** 7 December 2026 (Asia/Calcutta)
 
-**Application:** TanStack Start / React 19 / MySQL / Vercel Nitro
+**Audited revision:** `7efaa1a` plus the fixes listed in section 10
 
-**Live URL tested:** `https://aaradhya-nursary.vercel.app`
+**Application:** React 19, TanStack Start/Router, MySQL, Nitro/Vercel
 
-**Local audit URL:** `http://127.0.0.1:4174`
+**Local URL:** `http://127.0.0.1:4174`
 
-**Isolated database:** `aaradhya_audit_20261202_qa`
-**Final verdict:** **NOT READY FOR PRODUCTION — CRITICAL ISSUES FOUND**
+**Live URL:** `https://aaradhya-nursary.vercel.app`
+**Final verdict:** **NOT PRODUCTION READY**
 
 ## 1. Executive summary
 
-The source application is substantially built and the principal retail, administration, and wholesale journeys work correctly against a clean isolated MySQL database. A guest COD purchase completed end to end, totals were recalculated on the server, inventory decreased atomically, the order was trackable, an admin could manage it, and the wholesale registration/approval/quotation/PDF journey also completed.
+The storefront source is well advanced and the current revision builds successfully. Static analysis, TypeScript, the Vercel production build, dependency audit, 35-route local HTTP sweep, responsive button matrix, principal cart/wishlist controls, mobile navigation, security headers, robots file, sitemap and core database integrity checks passed.
 
-The deployed application is not production-ready. Its database/runtime configuration is unavailable or invalid: the live checkout returns HTTP 500, retail and wholesale sign-in return a temporary-unavailable error instead of evaluating credentials, and the live sitemap returns HTTP 500. The production configuration validator independently confirms that the database URL, TLS, public URL, password-reset webhook, and runtime credential separation are incomplete.
+The live deployment is not production-ready. The live health endpoint returned HTTP 503 with `{"status":"degraded","database":"unreachable"}`, and live checkout returned HTTP 500. The production configuration validator also failed six required controls. These failures prevent verified authentication, checkout, order placement, inventory updates, admin operations and wholesale workflows in production.
 
-The remaining release blockers are the broken live data/authentication plane, incomplete payment/refund capability, lack of verified backups and external monitoring, misleading/mismatched product media, unconfigured production password-reset delivery, and absence of an automated regression suite. A source-only fix is not live until the connected branch is deployed and smoke-tested.
+The connected local database is reachable and its existing order/document integrity checks pass, but it is missing two tables required by current application code: `retail_addresses` and `retail_password_reset_tokens`. The existing-database upgrade script did not create those tables and the status script did not report them. Both scripts were corrected, but the migration was not executed because this database was not explicitly identified as an isolated audit database.
 
-## 2. Test accounting
+No real payment, refund, email, SMS, customer-data mutation, production database mutation or destructive security test was performed.
 
-| Test group                                      | Executed |  Passed | Failed | Blocked |
-| ----------------------------------------------- | -------: | ------: | -----: | ------: |
-| Build, typing, dependencies, configuration      |        6 |       5 |      1 |       0 |
-| Local route and HTTP-status sweep               |       31 |      31 |      0 |       0 |
-| Responsive layout matrix (9 routes × 6 widths)  |       54 |      54 |      0 |       0 |
-| Representative accessibility DOM checks         |        8 |       8 |      0 |       0 |
-| Retail account, cart, checkout, order, tracking |       17 |      14 |      3 |       0 |
-| Administration workflows                        |       12 |      12 |      0 |       0 |
-| Wholesale registration, approval, quotation     |       13 |      11 |      1 |       1 |
-| Security and data-integrity checks              |       13 |      12 |      0 |       1 |
-| SEO, performance, resilience, operations        |       10 |       5 |      4 |       1 |
-| **Total**                                       |  **164** | **152** |  **9** |   **3** |
-
-Blocked items were real email delivery, real payment/refund execution, and Firefox/WebKit/physical-device coverage. No real customer, order, payment, or production-database data was created or changed.
-
-## 3. Test environment and data isolation
-
-- A new database, `aaradhya_audit_20261202_qa`, was created from `database/mysql-schema.sql`; the operational database was not used for mutations.
-- The isolated schema now contains 23 InnoDB tables after adding retail password-reset tokens. The audited order-item, quotation-item, and customer-document relationships had zero orphans.
-- The application seeded 77 catalog products into the isolated database.
-- Synthetic retail, wholesale, admin, order, document, and quotation records used reserved `.test` email addresses and non-customer mobile numbers.
-- Uploaded wholesale evidence used an existing project image only to exercise validation and private database storage.
-- The test data and database were retained for reproducibility; they are isolated from operational data.
-
-## 4. Architecture and codebase audit
-
-### Architecture observed
+## 2. Architecture overview
 
 ```text
-Browser (React 19 + TanStack Router)
-  ├─ localStorage: cart, wishlist, recently viewed
-  ├─ HttpOnly cookies: retail, B2B, admin sessions
-  └─ TanStack server functions
-       ├─ Zod validation and role/ownership checks
-       ├─ MySQL pool + transactions + row locks
-       ├─ PDF quotation generation
-       └─ MySQL: catalog, customers, sessions, orders, offers, quotations, documents
-
-Deployment: Vite build → Nitro Vercel output → Vercel Node.js runtime
+Browser
+  React 19 + TanStack Router
+  localStorage: cart, wishlist, recently viewed
+  HttpOnly cookies: retail, wholesale and admin sessions
+        |
+TanStack server functions
+  Zod validation, CSRF middleware, role/ownership checks
+  login rate limiting and server-side price/stock calculation
+        |
+MySQL
+  catalog, customers, sessions, orders, offers, quotations, documents
+        |
+Vite -> Nitro Vercel output -> Vercel Node.js runtime
 ```
 
-### Positive findings
+Verified implementation properties:
 
-- Server/client separation is generally clear. Price, offer, shipping, inventory, authentication, and authorization decisions are performed server-side.
-- Database access uses parameterized statements. Retail checkout locks product rows with `FOR UPDATE` and uses a transaction.
-- Passwords use salted scrypt hashes; session identifiers are random; cookies are HttpOnly, SameSite=Lax, and Secure in production.
-- Retail, wholesale, and admin sessions are separated, and protected loaders redirect unauthenticated visitors.
-- Security headers include CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Permissions-Policy.
-- Uploads are limited to PDF/JPEG/PNG, capped at 700 KB, signature-checked, basename-normalized, and stored privately.
+- SQL values use prepared statements; dynamic `IN` clauses create only `?` placeholders.
+- Retail checkout locks product rows with `FOR UPDATE`, recalculates totals server-side and conditionally decrements stock.
+- Passwords use salted scrypt hashes; sessions use random identifiers.
+- Retail, wholesale and admin sessions and authorization helpers are separated.
+- Cookies are HttpOnly, SameSite=Lax and Secure in production.
+- Server functions use TanStack CSRF middleware.
+- Uploads are MIME/signature/size checked and private document content is stored in MySQL.
+- Admin cancellation restores stock transactionally and repeated cancellation is idempotent.
 
-### Maintainability concerns
+## 3. Test accounting
 
-- There is no automated test directory or `test` script. The release currently depends on manual browser validation.
-- The main client chunk is about 398 KB raw / 123 KB gzip, and the admin page chunk is about 64 KB raw.
-- Product catalog seed data mixes product identity and generic imagery. A content-management verification step is required before release.
-- The build succeeds, but the bundler prints many third-party `use client` directive warnings. These did not produce a runtime failure in this audit.
+The table counts defined checks and Playwright cases. A browser-runtime crash is classified as blocked when no application assertion ran.
 
-## 5. Retail storefront and checkout results
+| Test group                                                  |   Total | Passed | Failed | Blocked | Skipped |
+| ----------------------------------------------------------- | ------: | -----: | -----: | ------: | ------: |
+| Lint, TypeScript, build, dependency and configuration gates |       6 |      5 |      1 |       0 |       0 |
+| Local HTTP route/status sweep                               |      35 |     35 |      0 |       0 |       0 |
+| Playwright cross-browser cases                              |      80 |     37 |      0 |       9 |      34 |
+| Live route/health checks                                    |       8 |      6 |      2 |       0 |       0 |
+| Database readiness and integrity checks                     |      12 |      9 |      3 |       0 |       0 |
+| **Total**                                                   | **141** | **92** |  **6** |   **9** |  **34** |
 
-### Passed
+Playwright project accounting:
 
-- All 30 expected public/local routes returned HTTP 200; an unknown route returned the intended 404.
-- Product search, category pages, detail pages, quantity controls, size/pot selections, wishlist, and recently viewed state worked.
-- Cart state persisted across navigation. Two Tulsi units at ₹179 each produced ₹358 subtotal, ₹79 standard shipping, and ₹437 total.
-- An invalid three-digit PIN produced a clear six-digit validation message.
-- The checkout server reloaded products, recalculated prices/offers/shipping, and did not trust client totals.
-- A guest COD order was created as `AR-20261202-CFDB3EAA`; its persisted line, selected options, totals, and guest details matched the confirmation.
-- Tulsi stock moved from 500 to 498 after the two-unit order, the cart cleared after success, and order tracking returned the order.
-- Two simultaneous attempts to consume a final unit resulted in one success and one rejection; final stock was zero, demonstrating the row-lock/conditional-update oversell defence.
-- Registration, automatic sign-in, profile, password change, logout, and re-login worked locally.
+- Chromium: 19 passed, 1 admin-authenticated case skipped.
+- WebKit: 9 passed, 11 single-browser/credential-dependent cases skipped.
+- Mobile Chromium: 9 passed, 11 single-browser/credential-dependent cases skipped.
+- Firefox: 9 blocked by repeatable `browserContext.newPage: Target crashed`; 11 intentionally skipped. The crash reproduced with one worker before page assertions.
+- The Windows Playwright dev-server process intermittently remained alive after completed assertions and required manual termination. Assertion results and traces were retained.
 
-### Gaps
+## 4. Complete testing checklist
 
-- The deployed `/checkout` returns HTTP 500.
-- The deployed retail login returns “Sign-in is temporarily unavailable” for a safe invalid-credential test, confirming the server cannot reach its authentication data plane.
-- Retail customers have no forgot-password/reset journey.
-- Address management is read-only and derives the most recent address from an order; there is no reusable address book.
-- Coupon codes are **Not Applicable**: no coupon field or coupon service is implemented or advertised. Admin offers are applied automatically instead.
+| Area                                     | Status                                | Evidence/result                                                                  |
+| ---------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
+| Codebase/routes/configuration inventory  | Passed                                | React/TanStack/MySQL/Vercel architecture and 35 representative routes mapped.    |
+| ESLint and TypeScript                    | Passed                                | `npm run lint` and `npx tsc --noEmit`, zero errors.                              |
+| Production build                         | Passed                                | Vercel/Nitro output generated.                                                   |
+| Dependency vulnerabilities               | Passed after fix                      | `npm audit --audit-level=low`: zero vulnerabilities.                             |
+| Production environment validation        | Failed                                | Six configuration errors; see C-01.                                              |
+| Public/local routes                      | Passed locally                        | Content routes 200; auth/canonical redirects 307; unknown route 404.             |
+| Header/footer/navigation/breadcrumbs     | Passed sampled checks                 | Desktop and mobile navigation controls usable.                                   |
+| Responsive layout                        | Passed sampled matrix                 | Catalog checked at 320, 375, 390, 480, 768, 1024, 1280, 1440 and 1920 px.        |
+| Button names/clipping/overflow           | Passed sampled inventory              | Nine representative routes at 320, 768 and 1280 px.                              |
+| Accessibility/keyboard focus             | Passed sampled checks                 | Named controls and visible >=2 px primary-action outline.                        |
+| Images                                   | Passed sampled checks                 | Prioritized hero loaded; catalog screenshots captured.                           |
+| Product listing/detail/search/categories | Passed locally                        | Routes render; product and search controls respond.                              |
+| Cart/wishlist/quantity persistence       | Passed browser checks                 | Add, quantity and wishlist toggles worked.                                       |
+| Registration/login forms                 | Partially verified                    | Forms are POST; live data plane unavailable.                                     |
+| Forgot/reset password                    | Failed readiness                      | UI exists; local reset table and production delivery config missing.             |
+| Address management                       | Failed schema readiness               | Code and canonical schema exist; connected DB table missing.                     |
+| Checkout/order placement                 | Failed live; mutation blocked locally | Live checkout 500; no order created in non-isolated DB.                          |
+| Shipping/tax/price calculation           | Passed code review                    | Server-side calculation; client totals are not trusted.                          |
+| Inventory/oversell protection            | Passed code review                    | Row locks and conditional stock updates; concurrency mutation needs isolated DB. |
+| Order history/tracking/cancellation      | Partially verified                    | Routes/code exist; live DB unavailable; automated refund absent.                 |
+| Coupons                                  | Not Applicable                        | Offers are the implemented promotion model.                                      |
+| Payment gateway/webhooks/refunds         | Not Applicable/unverified             | COD and optional UPI link exist; no card gateway or automated refund API.        |
+| Admin panel                              | Partially verified                    | Authorization/CRUD reviewed; authenticated UI skipped without audit credentials. |
+| Wholesale registration/quotation/PDF     | Partially verified                    | Protected code reviewed; no production/non-isolated mutations.                   |
+| SQL injection                            | Passed code review                    | Prepared statements; no user-controlled SQL identifiers found.                   |
+| XSS                                      | Passed sampled review                 | React escaping; controlled chart style injection only.                           |
+| CSRF                                     | Passed                                | Server-function CSRF middleware, SameSite cookies, `form-action 'self'`.         |
+| Broken access control/IDOR               | Passed sampled review                 | Role and quotation ownership checks present.                                     |
+| Rate limiting                            | Passed code review                    | Source, subject and combined login/reset limits.                                 |
+| Secret exposure                          | Passed with expected example match    | Only placeholder URL in tracked `.env.example`; real `.env` untracked.           |
+| Security headers                         | Passed live                           | CSP, HSTS, nosniff, frame deny, referrer and permissions policies.               |
+| Database integrity                       | Passed available checks               | Zero negative stock, duplicate SKU or tested orphans.                            |
+| Database schema readiness                | Failed                                | Two required retail tables missing.                                              |
+| SEO metadata/canonicals                  | Passed sampled review                 | Route-specific metadata and canonical URLs.                                      |
+| Robots/sitemap                           | Passed live                           | Both 200; private routes disallowed.                                             |
+| Structured data                          | Passed after fix                      | Organization plus Product/Offer and BreadcrumbList JSON-LD.                      |
+| Performance                              | Measured; improvement recommended     | See section 8; no fabricated Lighthouse claim.                                   |
+| Backup/recovery/monitoring               | Blocked                               | No provider evidence or credentials supplied.                                    |
 
-## 6. Cancellation and refund behaviour
+## 5. Issues by severity and root cause
 
-The requested customer policy is now explicit: an eligible retail plant order may be cancelled within 24 hours if it has not shipped, and a prepaid order receives a full refund to its original payment method. COD has no prepaid amount to refund.
+### Critical
 
-The original admin cancellation implementation changed only the order status and left sold inventory deducted. This was fixed in a transaction:
+#### C-01: Production database/runtime configuration is unusable
 
-- the order row is locked;
-- first transition to `cancelled` restores the sum of its order-item quantities;
-- repeated cancellation is idempotent;
-- a cancelled order cannot be reopened and accidentally create free stock.
+**Evidence:** live `/health` returned 503 and `database: unreachable`; live `/checkout` returned 500. `npm run validate:production` failed because the database URL is placeholder, database TLS is not production-safe, the public URL is not production HTTPS, reset webhook URL/secret are missing, and `MYSQL_ADMIN_PASSWORD` remains in runtime.
 
-Retest: the two-unit audit order changed from stock 498 back to 500, and a reopen attempt was rejected. Refund execution itself remains manual because no payment gateway/refund API is integrated.
+**Root cause:** deployment secrets/environment values are incomplete or incorrect.
 
-## 7. Wholesale and administration results
+**Impact:** production checkout, authentication, orders, inventory, admin and wholesale data operations cannot be trusted.
 
-### Wholesale passed locally
+**Required action:** configure database/TLS/reset delivery, remove the admin credential from runtime, validate, deploy and rerun the complete live journey.
 
-- Four-step registration validated personal, business, address, and four required document uploads.
-- A pending applicant could not sign in and received the correct verification message.
-- Admin document metadata and private download controls were present.
-- Approval enabled B2B login.
-- Wholesale products showed approved pricing, MOQ, and live stock.
-- A quotation for 25 Aloe Vera units calculated ₹3,075 subtotal, ₹553.50 GST, and ₹3,628.50 total.
-- Quotation `QT-B2B-2026-0001` was persisted and its PDF opened as a browser blob.
+### High
 
-### Admin passed locally
+#### H-01: Existing database is missing current retail schema
 
-- Invalid and valid admin authentication behaved correctly.
-- Retail customers, retail orders, B2B customers/documents, quotations, products, categories, offers, notifications, and settings loaded.
-- Order and payment status controls persisted changes.
-- A temporary category was created and deleted successfully.
-- Admin approval/reactivation worked for the isolated wholesale customer.
+**Evidence:** connected MySQL has 22 tables and lacks `retail_addresses` and `retail_password_reset_tokens`; status now reports both as `upgrade required`.
 
-### Gaps
+**Root cause:** the upgrade script omitted later address/reset tables; the status script checked only orders/documents.
 
-- Live wholesale authentication is unavailable for the same runtime/database reason as retail authentication.
-- Retail and wholesale reset delivery still require production `PASSWORD_RESET_WEBHOOK_URL` and secret values. Retail delivery and one-time reset were verified with an isolated local webhook.
-- Quotation dates are now consistently rendered in `en-IN` using the Asia/Kolkata time zone.
-- Large admin tables now paginate at 25 records per page in the UI. Server-side pagination remains advisable when operational volume becomes large.
+**Impact:** saved-address CRUD and retail password reset fail.
 
-## 8. Responsive UI and accessibility
+**Fix prepared:** upgrade and status scripts were corrected.
 
-- Nine representative routes were checked at widths 320, 375, 768, 1024, 1440, and 1920 pixels: 54/54 combinations had no horizontal document overflow, one H1, and no broken images at test time.
-- Eight representative pages had no unlabeled input/select/textarea, nameless button, nameless link, or image missing an `alt` attribute in the DOM audit.
-- Lighthouse accessibility score was 100 for both local production preview and live homepage.
-- The 375 px product page remained usable with the mobile cart/buy bar. The bar consumes meaningful vertical space and should receive a physical-device review with browser chrome and the on-screen keyboard.
-- Firefox, WebKit/Safari, screen-reader task flows, zoom at 200–400%, and physical iOS/Android testing remain blocked/not executed.
+**Remaining action:** back up the intended database, run `npm run db:mysql:upgrade-catalog`, verify status, then remove the temporary admin password. This audit did not mutate the database.
 
-Evidence:
+#### H-02: Essential production customer journey is unverified
 
-- `output/playwright/home-desktop.png`
-- `output/playwright/product-mobile-viewport.png`
-- `output/playwright/product-mobile.png`
+The live DB is unavailable and no isolated DB designation or sandbox payment provider was supplied. Registration -> login -> cart -> checkout -> order -> stock -> tracking -> cancellation cannot be certified in production.
 
-## 9. Security review
+### Medium
 
-### Passed or positively verified
+- **M-01 Payment/refund automation absent:** COD and optional UPI deep links exist, but no gateway API, webhook signature verification, payment idempotency record or automated refund call exists. This is acceptable only if outside approved scope.
+- **M-02 Cross-browser automation unstable:** Firefox crashes before assertions and the Windows dev-server may hang after tests. Run browsers in clean CI.
+- **M-03 Backups/monitoring unverified:** no restore drill, RPO/RTO, uptime alerting, error monitoring or log-retention evidence.
+- **M-04 CSP permits inline scripts/styles:** live CSP is otherwise strong; move to nonce/hash policies when supported.
+- **M-05 Expired sessions retained:** six expired rows remain. Authentication rejects them, but scheduled cleanup should prevent growth.
 
-- Parameterized SQL, Zod schemas, ownership checks, role guards, and transaction boundaries were observed in the server code.
-- Password hashing, timing-safe comparison, random session IDs, secure cookie flags, login throttling, and generic public authentication errors are present.
-- CSRF origin enforcement is installed for server functions.
-- Production response headers include CSP, two-year HSTS with preload, frame denial, MIME sniff prevention, strict referrer policy, and restrictive permissions policy.
-- `.env` is not tracked; only `.env.example` is committed.
-- `npm audit` now reports zero vulnerabilities after upgrading transitive `cross-spawn` from 7.0.6 to 7.1.2.
-- Document contents are signature-checked instead of trusting the filename or MIME field alone.
+### Low
 
-### Risks and limitations
+- **L-01 Bundle/image weight:** main client chunk is about 408.64 kB raw / 125.59 kB gzip; CSS is 113.03 kB / 18.70 kB gzip; several images are 270-429 kB.
+- **L-02 Build warnings:** Rolldown warns about dependency-level `use client` directives; sampled runtime checks pass.
 
-- Production validation reports that the database connection is a placeholder/non-production URL, database TLS is off, and `MYSQL_ADMIN_PASSWORD` is present in the runtime environment. The runtime must use only a least-privilege application account.
-- CSP allows `'unsafe-inline'` for scripts and styles. Move to nonces/hashes when feasible.
-- This was an application audit, not an independent external penetration test or DAST scan.
-- Rate limiting is application/database-backed; its behaviour under a distributed attack and proxy-header configuration was not load-tested.
+## 6. Functional assessment
 
-## 10. Database, inventory, and data integrity
+Verified without persistent mutation: listing, category, product, search, responsive product controls, quick view, wishlist, cart quantities, mobile navigation, policies, 404 behavior, POST credential forms, server-side pricing and transactional stock source logic.
 
-- Clean schema creation and catalog seed passed.
-- Foreign-key structure, InnoDB engines, and inspected orphan checks passed.
-- Checkout uses a transaction, locks selected product rows, validates current active state/stock, inserts order and lines, and decrements stock conditionally.
-- The controlled concurrency test prevented overselling the last unit.
-- Order cancellation stock restoration was missing and is now fixed and retested.
-- There is no repository-owned backup job, restore command, retention policy, or recorded restore drill. The README recommends provider-managed encrypted backups, but recommendation is not evidence of an operational backup.
+Implemented but not certified end to end here: retail auth/profile/addresses/reset, guest/authenticated checkout, order history/tracking, admin CRUD, wholesale registration/approval/quotation/PDF, and cancellation stock restoration.
 
-## 11. Payments
+Not applicable/outside current scope: coupon entry, generic colour variation system, card/wallet gateway flows, signed payment webhooks, automated refunds and SMS notifications.
 
-- COD creation works locally.
-- UPI is disabled when `UPI_ID` is absent; this is safer than accepting an unrouteable payment.
-- There is no payment-gateway SDK/API, signed payment webhook, server-side payment verification, idempotency key, automated capture, or refund API.
-- Real success/failure/refund testing is therefore **Not Applicable / Blocked** until a provider is integrated.
-- The unsupported “100% secure payments” and static UPI claims were removed. The footer now states that COD is available and online payment appears only when configured.
+## 7. Security audit
 
-## 12. Performance, load, and resilience
+Positive controls include prepared SQL, Zod validation, server-side totals, scrypt hashes, random tokens, separated roles, secure cookies, CSRF middleware, login/reset rate limits, ownership checks, upload validation, strong live headers and zero current npm vulnerabilities.
 
-### Lighthouse — live homepage
+Limitations: no invasive/destructive penetration test; production auth/API negative tests are blocked by DB failure; CSP nonce hardening remains; provider access, backup encryption and secret rotation were not inspectable.
 
-| Category/metric     |       Result |
-| ------------------- | -----------: |
-| Performance         |           83 |
-| Accessibility       |          100 |
-| Best Practices      |          100 |
-| SEO                 |          100 |
-| FCP                 |        2.0 s |
-| LCP                 |        4.2 s |
-| TBT                 |        90 ms |
-| CLS                 |            0 |
-| Transfer / requests | 814 KiB / 41 |
+## 8. Performance and SEO evidence
 
-### Lighthouse — local production preview
+Simple live HTTP measurements (not Core Web Vitals):
 
-Performance 78, accessibility 100, best practices 100, SEO 92, FCP 2.4 s, LCP 5.1 s, TBT 30 ms, CLS 0, 864 KiB over 42 requests. The local SEO reduction was caused by the preview environment's intentionally invalid HTTP `PUBLIC_APP_URL`; the live robots file is valid.
+| Route                | Status |    TTFB |   Total |      Body |
+| -------------------- | -----: | ------: | ------: | --------: |
+| `/`                  |    200 | 0.411 s | 0.436 s | 180,818 B |
+| `/category/all`      |    200 | 0.327 s | 0.785 s | 246,450 B |
+| `/product/aloe-vera` |    200 | 0.344 s | 0.537 s | 179,731 B |
+| `/checkout`          |    500 | 0.333 s | 0.342 s |  49,557 B |
+| `/health`            |    503 | 0.291 s | 0.292 s |      46 B |
 
-A controlled local smoke-load of 50 requests in five batches of ten had zero failures, p50 75 ms, p95 168 ms, and max 187 ms. This is a smoke test, not a soak/capacity test and does not establish production concurrency limits.
+No before/after Lighthouse claim is made because live is degraded and no equivalent baseline was available. The source uses WebP, responsive/preloaded hero assets and route chunks.
 
-Primary performance work: preload/prioritize and right-size the LCP hero, improve cache lifetimes for immutable images, reduce render-blocking resources, and remove unused JavaScript. Evidence is stored in:
+SEO evidence: robots and sitemap return 200; public routes use titles/descriptions/canonicals; private routes are noindex; Open Graph/Twitter metadata exists; Organization JSON-LD exists globally; Product/Offer and BreadcrumbList JSON-LD were added; product details are server-rendered.
 
-- `output/playwright/lighthouse-live.json`
-- `output/playwright/lighthouse-preview.json`
-- `output/playwright/lighthouse-local.json` (development-server comparison only)
+## 9. Database assessment
 
-## 13. SEO and discoverability
+Read-only results: connection passed; 22 tables; 90 products; 41 indoor products; zero negative stock, duplicate SKUs, orphan retail items, orphan quotation items or orphan documents; zero legacy documents awaiting import; six expired sessions; retail address and reset-token tables missing.
 
-- Public pages provide titles, descriptions, canonical links, Open Graph metadata, and structured data.
-- `robots.txt` is live, returns HTTP 200, and excludes account/admin/checkout/wholesale-private areas.
-- The live `sitemap.xml` returns HTTP 500 because it depends on the unavailable production database. A source fix now falls back to the bundled catalog, but it must be deployed and verified.
-- Unknown routes correctly return HTTP 404.
-- Account, checkout, admin, and other private pages use redirects and/or `noindex` as appropriate.
+The database was not confirmed as isolated, so CRUD, concurrent purchase, cancellation and migration mutations were not executed.
 
-## 14. Policy review
+## 10. Files modified and fixes
 
-The working tree contains updated Terms, Privacy, Shipping, Return/Refund, and Cancellation pages tailored to the nursery. The cancellation page now states the requested 24-hour cancellation/full-prepaid-refund rule and directs customers to phone, WhatsApp, or email rather than claiming a non-existent in-account cancellation button.
+| File                                | Change                                                                | Verification                                             |
+| ----------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| `package-lock.json`                 | `minimatch` 11.0.8 -> 11.0.10.                                        | Audit zero; installed tree 11.0.10.                      |
+| `scripts/mysql-upgrade-catalog.mjs` | Idempotent address/reset table creation.                              | Lint/type/build pass; execution pending backup/approval. |
+| `scripts/mysql-status.mjs`          | Explicit checks for both tables.                                      | Correctly reports `upgrade required`.                    |
+| `tests/e2e/button-audit.spec.ts`    | Prevent duplicate mobile matrix; allow 27-route inventory 90 seconds. | Inventory passes Chromium in 32.3 seconds.               |
+| `src/routes/product.$slug.tsx`      | Product/Offer and BreadcrumbList JSON-LD.                             | Lint, type and production build pass.                    |
+| `ECOMMERCE_QA_REPORT.md`            | Current evidence and verdict.                                         | Reviewed against command/browser outputs.                |
 
-Policy/application consistency still requires:
+## 11. Evidence
 
-- a documented staff process and SLA for receiving cancellation requests;
-- a payment-provider refund path before prepaid payments are enabled;
-- proof that refund timing and shipping promises match actual operations;
-- legal review for Indian consumer, privacy, tax, and ecommerce obligations. This QA review is not legal advice.
+- Screenshots: `output/playwright/button-audit/catalog-320.png` through `catalog-1920.png`.
+- Browser traces/failure contexts: `output/playwright/test-results/`.
+- Generated production output: `.vercel/output/` (not for source control).
+- Commands: lint, TypeScript, npm audit, production build/validator, MySQL status, Playwright projects and read-only HTTP/MySQL checks.
 
-## 15. Issue register
+## 12. Deployment readiness checklist
 
-| ID     | Severity     | Status  | Finding                                                                                                                     | Required action                                                                                                                                      |
-| ------ | ------------ | ------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| QA-001 | **Critical** | Open    | Live database/runtime plane is broken: checkout 500; retail/B2B auth unavailable; sitemap 500                               | Configure production MySQL URL and TLS, run schema/migrations, set HTTPS public URL, remove admin DB credentials, redeploy, and run live smoke tests |
-| QA-002 | **High**     | Partial | UPI/payment/refund is not production-capable; unsupported storefront claims are removed                                     | Integrate and verify a gateway with signed webhooks, idempotency, reconciliation, and refunds, or launch COD-only                                    |
-| QA-003 | **High**     | Partial | Database-aware `/health` endpoint added; no verified backups, restore drill, alerting, or error-monitoring service          | Enable encrypted managed backups/PITR, perform a restore drill, and connect health/runtime/checkout/auth alerting                                    |
-| QA-004 | **High**     | Open    | Product media is not trustworthy: Tulsi detail displays a red hibiscus image; generic imagery appears reused                | Verify all 77 products against supplier/source photos before accepting orders                                                                        |
-| QA-005 | **High**     | Partial | Cross-browser public smoke suite added; authenticated revenue/admin mutation coverage remains manual                        | Extend CI coverage to checkout, stock, cancellation, admin, and wholesale mutations against an ephemeral database                                    |
-| QA-006 | **High**     | Partial | Retail one-time password recovery is implemented and locally verified; production retail/wholesale delivery is unconfigured | Configure the production reset webhook and secret, then verify real delivery for both account types                                                  |
-| QA-007 | **Medium**   | Partial | Responsive hero preload and explicit first-image priority added; deployment measurement is pending                          | Deploy, rerun Lighthouse, then optimize source media/caching if LCP remains above target                                                             |
-| QA-008 | **Medium**   | Open    | CSP permits unsafe inline scripts/styles                                                                                    | Adopt nonces/hashes and remove unsafe-inline where supported                                                                                         |
-| QA-009 | **Medium**   | Fixed   | Saved-address CRUD, default selection, ownership checks, and checkout prefilling added                                      | Apply the new table migration during deployment and verify live                                                                                      |
-| QA-010 | **Medium**   | Partial | Admin products/customers/orders/quotations paginate at 25 rows client-side                                                  | Move paging/filtering server-side when data volume requires it                                                                                       |
-| QA-011 | **Medium**   | Fixed   | Quotation date values previously serialized/rendered incorrectly                                                            | Verified `02 December 2026` / `17 December 2026` in browser; PDF uses the same formatter                                                             |
-| QA-012 | **Low**      | Open    | Build emits many third-party module-directive warnings                                                                      | Track upstream bundler/package compatibility and keep a warning baseline                                                                             |
-| QA-013 | **Low**      | Partial | Automated public flows pass in Chromium, Firefox, WebKit, and mobile Chromium; physical devices remain untested             | Add physical iOS/Android and screen-reader checks                                                                                                    |
-| QA-014 | **Low**      | Fixed   | Mobile sticky purchase bar reduced and safe-area padding added                                                              | 320 px automated overflow and visibility check passes                                                                                                |
+- [x] Lint, TypeScript and production build pass.
+- [x] Dependency audit has zero vulnerabilities.
+- [x] Live security headers, robots and sitemap pass.
+- [x] Responsive catalog evidence captured.
+- [ ] Back up the intended database and verify restore.
+- [ ] Run corrected schema upgrade; all status checks must be ready.
+- [ ] Configure production database URL/TLS and HTTPS public URL.
+- [ ] Configure reset webhook URL/secret.
+- [ ] Remove `MYSQL_ADMIN_PASSWORD` from runtime.
+- [ ] Make live `/health` and `/checkout` return 200.
+- [ ] Run retail auth/reset/address/order/stock/tracking with synthetic users.
+- [ ] If UPI/gateway is in scope, test success/failure/cancel/pending/refund in sandbox.
+- [ ] Run authenticated admin and wholesale journeys.
+- [ ] Stabilize Firefox/CI browser execution.
+- [ ] Configure monitoring and prove backup/restore readiness.
+- [ ] Run Lighthouse/Core Web Vitals after live is healthy.
 
-## 16. Fixes applied during this audit
+## 13. Final verdict
 
-| Fix                                                                                        | Verification                                                             |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Upgrade vulnerable `cross-spawn` 7.0.6 → 7.1.2                                             | `npm audit`: zero vulnerabilities                                        |
-| Restore inventory on first order cancellation and prevent unsafe reopen                    | Stock 498 → 500; reopen rejected                                         |
-| Align Cancellation Policy to 24-hour/full-prepaid-refund requirement                       | Route renders updated text; build passes                                 |
-| Remove fabricated generated ratings/review counts and fake “verified buyer” reviews        | Source defaults to zero and product page shows no-reviews state          |
-| Remove hard-coded “2 reviews” account message                                              | Account now uses a neutral empty state                                   |
-| Add sitemap bundled-catalog fallback when DB is unavailable                                | Type-check/build pass; requires deployment verification                  |
-| Repair invalid admin category slug HTML pattern                                            | Browser console regex error eliminated by valid pattern                  |
-| Add retail password recovery with expiring, one-use hashed tokens and session invalidation | Local webhook request, reset, and subsequent sign-in all passed          |
-| Add database-aware `/health` endpoint                                                      | Returned HTTP 200 with `database: reachable` against isolated audit DB   |
-| Remove unsupported payment-security and static UPI footer claims                           | Browser snapshot shows COD and conditional online-payment wording        |
-| Remove placeholder account review/track-order tabs and clarify delivery address            | Authenticated account snapshot shows only functional/scoped areas        |
-| Paginate the five largest admin views at 25 records per page                               | Products verified moving from page 1 to page 2 of 4 for 77 records       |
-| Normalize quotation date serialization and rendering                                       | Browser verified `02 December 2026` and `17 December 2026`               |
-| Add saved delivery-address CRUD with default selection and checkout prefilling             | Authenticated create/default/delete flow passed with zero console errors |
-| Add responsive hero preload and explicit first-image priority                              | Cross-browser test verifies the visible prioritized hero image           |
-| Reduce mobile purchase bar and support device safe areas                                   | 320 px usability and overflow test passes                                |
-| Add Chromium, Firefox, WebKit, and mobile-Chromium release smoke tests                     | 20/20 automated checks pass                                              |
+**NOT PRODUCTION READY**
 
-Other policy edits already present in the working tree were preserved.
-
-## 17. Release gate and remediation order
-
-### Must complete before production traffic
-
-1. Fix all production environment variables, least-privilege DB access, TLS, and schema deployment.
-2. Redeploy and prove live retail login/register, wholesale login/reset, admin login, checkout, order tracking, and sitemap.
-3. Decide COD-only versus a real payment provider; do not advertise or enable UPI/refunds until verified.
-4. Audit and correct every product image, name, price, stock level, MOQ, and tax rate.
-5. Enable backups/PITR, run a restore drill, and add error/availability alerts.
-6. Add a minimal automated release suite covering the revenue and authentication paths.
-7. Configure production password-reset delivery and test both retail and wholesale mail flows.
-
-### Recommended immediately after blockers
-
-1. Improve LCP and immutable asset caching.
-2. Add address management and a real review/moderation model if those features are required.
-3. Tighten CSP and expand cross-browser/accessibility/device testing.
-
-## 18. Final production-readiness statement
-
-**NOT READY FOR PRODUCTION — CRITICAL ISSUES FOUND**
-
-The codebase can complete the core business journeys in an isolated local environment, and the fixes made in this audit improve correctness and trust. However, the currently deployed site cannot authenticate users or serve checkout reliably because its production data/runtime configuration is broken. It must not accept real customer traffic or payments until QA-001 through QA-006 are resolved and the deployed build passes a fresh live smoke test.
+Critical live database connectivity and checkout failures remain. The database also requires a controlled schema upgrade, and essential production customer/admin/payment journeys cannot be certified until those blockers are resolved. Source fixes reduce risk but do not make the deployed system production-ready by themselves.

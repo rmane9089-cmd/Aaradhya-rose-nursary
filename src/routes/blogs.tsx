@@ -7,8 +7,18 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/blogs")({
   head: () => ({
     meta: [
-      { title: "Gardening Journal | Aaradhya Rose Nursery" },
-      { name: "description", content: "Practical nursery advice and plant-care guides." },
+      { title: "Plant Care & Gardening Guides India | Aaradhya Rose Nursery" },
+      {
+        name: "description",
+        content:
+          "Read practical plant care, balcony gardening and kitchen garden guides for Indian homes from Aaradhya Rose Nursery.",
+      },
+      { property: "og:title", content: "Plant Care & Gardening Guides India" },
+      {
+        property: "og:description",
+        content: "Practical plant care and home gardening guidance for Indian conditions.",
+      },
+      { property: "og:url", content: absolutePublicUrl("/blogs") },
     ],
     links: [{ rel: "canonical", href: absolutePublicUrl("/blogs") }],
   }),

@@ -22,9 +22,9 @@ export const Route = createFileRoute("/checkout")({
   },
   head: () => ({
     meta: [
-      { title: "Checkout — Aaradhya rose nursary" },
+      { title: "Checkout | Aaradhya Rose Nursery" },
       { name: "description", content: "Complete your plant order with UPI or cash on delivery." },
-      { property: "og:title", content: "Checkout — Aaradhya rose nursary" },
+      { property: "og:title", content: "Checkout | Aaradhya Rose Nursery" },
       { property: "og:description", content: "Complete your plant order securely." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/checkout" },

@@ -54,7 +54,7 @@ export async function ensureQuotationPdf(quotationId: number) {
     size: "A4",
     margin: 42,
     bufferPages: true,
-    info: { Title: String(quotation.quotation_number), Author: "Aaradhya rose nursary" },
+    info: { Title: String(quotation.quotation_number), Author: "Aaradhya Rose Nursery" },
   });
   const chunks: Buffer[] = [];
   document.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
@@ -178,7 +178,7 @@ export async function ensureQuotationPdf(quotationId: number) {
     .moveDown(2)
     .fillColor("#17211b")
     .text("Authorized Signatory", { align: "right" })
-    .text("Aaradhya rose nursary", { align: "right" });
+    .text("Aaradhya Rose Nursery", { align: "right" });
   const range = document.bufferedPageRange();
   for (let page = 0; page < range.count; page++) {
     document.switchToPage(page);

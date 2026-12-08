@@ -192,7 +192,7 @@ function AdminDashboard() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
           <div>
-            <p className="font-display text-xl text-leaf-deep">Aaradhya rose nursary Admin</p>
+            <p className="font-display text-xl text-leaf-deep">Aaradhya Rose Nursery Admin</p>
             <p className="text-xs text-muted-foreground">B2B operations</p>
           </div>
           <button

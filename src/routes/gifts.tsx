@@ -12,16 +12,17 @@ export const Route = createFileRoute("/gifts")({
   loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
-      { title: "Plant Gifts — Aaradhya rose nursary" },
+      { title: "Plant Gifts Online Pune | Aaradhya Rose Nursery" },
       {
         name: "description",
         content: "Build a personalised plant gift by choosing plants and their quantities.",
       },
-      { property: "og:title", content: "Build a Plant Gift — Aaradhya rose nursary" },
+      { property: "og:title", content: "Build a Plant Gift | Aaradhya Rose Nursery" },
       {
         property: "og:description",
         content: "Choose the perfect plants and set any quantity for your gift.",
       },
+      { property: "og:url", content: absolutePublicUrl("/gifts") },
     ],
     links: [{ rel: "canonical", href: absolutePublicUrl("/gifts") }],
   }),

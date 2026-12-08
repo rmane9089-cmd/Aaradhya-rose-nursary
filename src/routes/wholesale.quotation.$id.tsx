@@ -135,7 +135,7 @@ function QuotationPreview() {
         <header className="flex flex-col justify-between gap-5 border-b-2 border-[#1f5d3b] pb-5 sm:flex-row">
           <div>
             <p className="font-display text-2xl font-semibold text-[#173f2b]">
-              Aaradhya rose nursary
+              Aaradhya Rose Nursery
             </p>
             <p className="mt-1 max-w-md text-xs text-[#4d5f53]">
               {contact.address}
@@ -235,7 +235,7 @@ function QuotationPreview() {
           <div className="self-end text-right">
             <div className="mb-8 border-b" />
             <p className="font-semibold text-[#17211b]">Authorized Signatory</p>
-            <p>Aaradhya rose nursary</p>
+            <p>Aaradhya Rose Nursery</p>
           </div>
         </footer>
       </article>

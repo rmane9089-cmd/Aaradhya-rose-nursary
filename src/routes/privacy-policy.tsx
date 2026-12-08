@@ -7,15 +7,15 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/privacy-policy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — Aaradhya rose nursary" },
+      { title: "Privacy Policy | Aaradhya Rose Nursery" },
       {
         name: "description",
-        content: "How Aaradhya rose nursary collects, uses and protects your data.",
+        content: "How Aaradhya Rose Nursery collects, uses and protects your data.",
       },
-      { property: "og:title", content: "Privacy Policy — Aaradhya rose nursary" },
+      { property: "og:title", content: "Privacy Policy | Aaradhya Rose Nursery" },
       {
         property: "og:description",
-        content: "How Aaradhya rose nursary collects, uses and protects your data.",
+        content: "How Aaradhya Rose Nursery collects, uses and protects your data.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absolutePublicUrl("/privacy-policy") },
@@ -61,7 +61,7 @@ function PrivacyPolicy() {
     <div>
       <PageHeader
         title="Privacy Policy"
-        subtitle="How Aaradhya rose nursary collects, uses and protects your data."
+        subtitle="How Aaradhya Rose Nursery collects, uses and protects your data."
         trail={[{ label: "Privacy Policy" }]}
       />
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">

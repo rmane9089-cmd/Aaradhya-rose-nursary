@@ -1767,6 +1767,7 @@ export const blogs = [
     title: "Best Indoor Plants for Indian Homes",
     category: "Indoor Gardening",
     date: "12 July 2026",
+    datePublished: "2026-07-12",
     author: "Ananya Kulkarni",
     read: "6 min read",
     image: pIndoor,
@@ -1784,6 +1785,7 @@ export const blogs = [
     title: "How to Care for Plants During Summer",
     category: "Plant Care",
     date: "28 June 2026",
+    datePublished: "2026-06-28",
     author: "Rahul Deshpande",
     read: "5 min read",
     image: pFlowering,
@@ -1801,6 +1803,7 @@ export const blogs = [
     title: "Beginner's Guide to Kitchen Gardening",
     category: "Kitchen Garden",
     date: "09 June 2026",
+    datePublished: "2026-06-09",
     author: "Meera Nair",
     read: "8 min read",
     image: pKit,
@@ -1818,6 +1821,7 @@ export const blogs = [
     title: "How to Choose Plants for Your Balcony",
     category: "Balcony Garden",
     date: "21 May 2026",
+    datePublished: "2026-05-21",
     author: "Ananya Kulkarni",
     read: "4 min read",
     image: pPots,
@@ -1860,9 +1864,9 @@ export const services = [
     slug: "retail-plant-sales",
     title: "Retail Plant Sales",
     icon: "Sprout",
-    short: "Healthy plants delivered to your doorstep across India.",
+    short: "Plants and gardening products for home gardeners.",
     detail:
-      "Browse over a thousand nursery-grown plants, seeds and gardening essentials. Every retail order is quality checked, root-inspected and packed in shock-proof cartons before dispatch.",
+      "Browse the current online catalogue of nursery-grown plants, seeds and gardening essentials. Product availability, prices and delivery options are shown during ordering.",
   },
   {
     slug: "wholesale-plant-supply",
@@ -1870,7 +1874,7 @@ export const services = [
     icon: "Truck",
     short: "Bulk plants at business pricing with dedicated support.",
     detail:
-      "Send your requirement on WhatsApp to receive slab-based wholesale pricing, availability, GST invoicing and delivery support for recurring orders.",
+      "Send your requirement on WhatsApp to confirm current bulk pricing, product availability, invoicing and delivery options.",
   },
   {
     slug: "landscaping-plants",
@@ -1894,7 +1898,7 @@ export const services = [
     icon: "Building2",
     short: "Complete green setup for workspaces.",
     detail:
-      "Site survey, plant selection by light zone, planter styling, installation and an optional monthly maintenance visit by our horticulture team.",
+      "Contact the nursery to discuss plant selection for different light conditions, planter requirements, setup and ongoing care support.",
   },
   {
     slug: "garden-consultation",
@@ -1902,7 +1906,7 @@ export const services = [
     icon: "ClipboardList",
     short: "Expert planning for balconies, terraces and gardens.",
     detail:
-      "A horticulturist reviews your space, sunlight and budget, then shares a planting plan with a species list, pot sizes and a seasonal care calendar.",
+      "Share details about your space, sunlight and budget so the nursery team can recommend suitable plants, pot sizes and seasonal care.",
   },
   {
     slug: "plant-maintenance",
@@ -1910,15 +1914,15 @@ export const services = [
     icon: "Scissors",
     short: "Scheduled care so your green stays green.",
     detail:
-      "Fortnightly or monthly visits covering pruning, feeding, pest management, repotting and replacement of any plant that does not thrive.",
+      "Ask the nursery about available support for pruning, feeding, pest management and repotting in your location.",
   },
   {
     slug: "bulk-seed-supply",
     title: "Bulk Seed Supply",
     icon: "Wheat",
-    short: "High germination seeds in commercial quantities.",
+    short: "Flower, vegetable and herb seeds in bulk quantities.",
     detail:
-      "Flower, vegetable, herb and microgreen seeds supplied in bulk packs with germination reports and lot traceability.",
+      "Contact the nursery to confirm current flower, vegetable, herb and microgreen seed varieties, pack sizes and availability.",
   },
   {
     slug: "custom-gardening-kits",
@@ -1933,7 +1937,7 @@ export const services = [
 export const faqs = [
   {
     q: "What is the minimum order quantity for wholesale?",
-    a: "Wholesale orders start at ₹15,000 per invoice, with a per-product minimum shown on each wholesale listing (typically 10 to 100 units).",
+    a: "Minimum quantities can vary by product. Check the quantity shown on a wholesale product or request a quotation for the products you need.",
   },
   {
     q: "How do I request a wholesale quotation?",
@@ -1941,23 +1945,23 @@ export const faqs = [
   },
   {
     q: "Do you deliver across India?",
-    a: "Yes. We ship to over 20,000 pin codes. Plants travel in ventilated, shock-proof packaging and usually reach within 3 to 7 days.",
+    a: "Delivery depends on the product and destination postcode. Enter your delivery details while ordering or contact the nursery to confirm availability and timing.",
   },
   {
     q: "What if a plant arrives damaged?",
-    a: "Share an unboxing photo within 48 hours and we will replace the plant or refund it — no questions asked.",
+    a: "Contact the nursery promptly with your order details and clear photos of the package and plant. The team will review the issue under the published return and refund policy.",
   },
   {
     q: "Can I get a GST invoice?",
-    a: "Every retail and wholesale order can be invoiced with your GSTIN. Include it in your checkout details or WhatsApp wholesale enquiry.",
+    a: "Add your GSTIN to the checkout details or wholesale enquiry. The nursery team will confirm the invoice details before the order is completed.",
   },
   {
     q: "Do wholesale prices change with quantity?",
-    a: "Yes. Slab pricing improves at 100, 500 and 1,000 units. Your account manager can share the full rate card.",
+    a: "Bulk pricing depends on the product, quantity and current availability. Request a quotation for an exact price.",
   },
   {
     q: "Do you offer recurring supply contracts?",
-    a: "We do. Monthly and quarterly supply schedules are available for nurseries, landscapers and facility management companies.",
+    a: "Businesses can ask about repeat supply requirements. Availability, frequency, pricing and delivery terms are confirmed in the quotation.",
   },
   {
     q: "Which payment methods are accepted?",
@@ -1969,14 +1973,18 @@ export const trustFeatures = [
   {
     icon: "ShieldCheck",
     title: "Quality Checked Plants",
-    text: "Root and leaf inspected before every dispatch",
+    text: "Selected and checked before preparation",
   },
   {
     icon: "Package",
     title: "Safe Plant Packaging",
-    text: "Ventilated, shock-proof nursery cartons",
+    text: "Roots, soil and foliage secured for delivery",
   },
-  { icon: "Truck", title: "Pan-India Delivery", text: "20,000+ pin codes served" },
+  {
+    icon: "Truck",
+    title: "Delivery Support",
+    text: "Availability confirmed by destination postcode",
+  },
   { icon: "Lock", title: "Secure Payments", text: "UPI and cash on delivery" },
   { icon: "Leaf", title: "Gardening Guidance", text: "Free care cards and expert support" },
   { icon: "Store", title: "Retail & Wholesale", text: "One nursery, two ways to buy" },
@@ -2029,6 +2037,6 @@ export const heroSlides = [
 ];
 
 export const brand = {
-  name: "Aaradhya rose nursary",
+  name: "Aaradhya Rose Nursery",
   tagline: "From Our Nursery to Your Garden",
 };

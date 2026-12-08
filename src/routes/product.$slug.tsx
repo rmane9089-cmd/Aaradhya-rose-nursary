@@ -24,21 +24,41 @@ export const Route = createFileRoute("/product/$slug")({
     if (!p) throw notFound();
     return {
       catalog,
+      id: p.id,
       name: p.name,
       description: p.description,
       slug: p.slug,
       image: p.gallery[0] || p.image,
+      category: p.category,
+      categorySlug: p.categorySlug,
+      price: p.price,
+      inStock: p.inStock,
+      rating: p.rating,
+      reviews: p.reviews,
     };
   },
   head: ({
     loaderData,
   }: {
-    loaderData?: { name: string; description: string; slug: string; image: string };
+    loaderData?: {
+      id: string;
+      name: string;
+      description: string;
+      slug: string;
+      image: string;
+      category: string;
+      categorySlug: string;
+      price: number;
+      inStock: boolean;
+      rating: number;
+      reviews: number;
+    };
   }) => {
     const title = loaderData
-      ? `${loaderData.name} — Aaradhya rose nursary`
-      : "Product — Aaradhya rose nursary";
-    const desc = loaderData?.description ?? "Nursery grown plants delivered across India.";
+      ? `${loaderData.name} Online | Aaradhya Rose Nursery Pune`
+      : "Product | Aaradhya Rose Nursery";
+    const desc =
+      loaderData?.description ?? "Browse nursery products from Aaradhya Rose Nursery in Pune.";
     return {
       meta: [
         { title },
@@ -65,6 +85,69 @@ export const Route = createFileRoute("/product/$slug")({
           href: absolutePublicUrl(`/product/${loaderData?.slug ?? ""}`),
         },
       ],
+      scripts: loaderData
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Product",
+                name: loaderData.name,
+                description: loaderData.description,
+                image: [absolutePublicUrl(loaderData.image)],
+                url: absolutePublicUrl(`/product/${loaderData.slug}`),
+                sku: loaderData.id,
+                category: loaderData.category,
+                brand: {
+                  "@type": "Brand",
+                  name: "Aaradhya Rose Nursery",
+                },
+                ...(loaderData.reviews > 0
+                  ? {
+                      aggregateRating: {
+                        "@type": "AggregateRating",
+                        ratingValue: loaderData.rating,
+                        reviewCount: loaderData.reviews,
+                      },
+                    }
+                  : {}),
+                offers: {
+                  "@type": "Offer",
+                  url: absolutePublicUrl(`/product/${loaderData.slug}`),
+                  priceCurrency: "INR",
+                  price: loaderData.price,
+                  availability: loaderData.inStock
+                    ? "https://schema.org/InStock"
+                    : "https://schema.org/OutOfStock",
+                  itemCondition: "https://schema.org/NewCondition",
+                  seller: { "@id": absolutePublicUrl("/#business") },
+                },
+              }),
+            },
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Home",
+                    item: absolutePublicUrl("/"),
+                  },
+                  {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: loaderData.category,
+                    item: absolutePublicUrl(`/category/${loaderData.categorySlug}`),
+                  },
+                  { "@type": "ListItem", position: 3, name: loaderData.name },
+                ],
+              }),
+            },
+          ]
+        : [],
     };
   },
   component: ProductPage,
@@ -404,15 +487,32 @@ function ProductPage() {
               <AccordionItem value="ship">
                 <AccordionTrigger>Shipping Information</AccordionTrigger>
                 <AccordionContent>
-                  Dispatched within 24 hours in ventilated, shock-proof cartons. Delivery in 3 to 7
-                  days across 20,000+ pin codes.
+                  Delivery availability and timing depend on the product and destination postcode.
+                  Enter your postcode above or contact the nursery before ordering.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="ret">
                 <AccordionTrigger>Return Policy</AccordionTrigger>
                 <AccordionContent>
-                  Share an unboxing photo within 48 hours of delivery for a free replacement or
-                  refund on damaged plants.
+                  If a product arrives damaged, contact the nursery promptly with your order details
+                  and clear photos. The team will review the request under the published return and
+                  refund policy.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="light-question">
+                <AccordionTrigger>Where should I place this product?</AccordionTrigger>
+                <AccordionContent>
+                  This product is listed for {product.placement.toLowerCase()} placement and prefers
+                  {` ${product.sunlight.toLowerCase()} light`}. Check the care guide and observe the
+                  plant after moving it to a new location.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="bulk-question">
+                <AccordionTrigger>Can I order this product in bulk?</AccordionTrigger>
+                <AccordionContent>
+                  {product.wholesale
+                    ? "Yes. Send a wholesale enquiry with the required quantity and destination. Current availability and pricing will be confirmed in the quotation."
+                    : "Contact the nursery with the required quantity and destination to check whether bulk supply is available."}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="rev">

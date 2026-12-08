@@ -53,7 +53,7 @@ const quick: QuickReply[] = [
   },
   {
     label: "Delivery Information",
-    text: "We deliver to 20,000+ pin codes across India. Retail orders above ₹999 ship free, and plants travel in ventilated, protective cartons.",
+    text: "Delivery availability and timing depend on the product and destination postcode. Enter your delivery details while ordering or contact the nursery for help.",
     actions: [{ label: "View shipping policy", href: "/shipping-policy" }],
   },
   {

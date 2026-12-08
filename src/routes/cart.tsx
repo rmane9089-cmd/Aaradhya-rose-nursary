@@ -10,12 +10,12 @@ export const Route = createFileRoute("/cart")({
   loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
-      { title: "Your Cart — Aaradhya rose nursary" },
+      { title: "Your Cart | Aaradhya Rose Nursery" },
       {
         name: "description",
         content: "Review the plants and gardening products in your cart before checkout.",
       },
-      { property: "og:title", content: "Your Cart — Aaradhya rose nursary" },
+      { property: "og:title", content: "Your Cart | Aaradhya Rose Nursery" },
       { property: "og:description", content: "Review your nursery order before checkout." },
       { name: "robots", content: "noindex" },
     ],

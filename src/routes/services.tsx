@@ -18,17 +18,18 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
-      { title: "Plant & Landscaping Services — Aaradhya rose nursary" },
+      { title: "Plant Supply & Gardening Services Pune | Aaradhya Rose Nursery" },
       {
         name: "description",
         content:
-          "Retail, wholesale, landscaping, corporate gifting and plant maintenance services across India.",
+          "Explore retail, wholesale, landscaping plant supply, corporate gifting and gardening support from Aaradhya Rose Nursery in Pune.",
       },
-      { property: "og:title", content: "Plant & Landscaping Services — Aaradhya rose nursary" },
+      { property: "og:title", content: "Plant Supply & Gardening Services Pune" },
       {
         property: "og:description",
         content: "Nursery services for homes, businesses and institutions.",
       },
+      { property: "og:url", content: absolutePublicUrl("/services") },
     ],
     links: [{ rel: "canonical", href: absolutePublicUrl("/services") }],
   }),

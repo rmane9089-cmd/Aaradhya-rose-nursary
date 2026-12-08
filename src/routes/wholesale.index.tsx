@@ -17,19 +17,24 @@ export const Route = createFileRoute("/wholesale/")({
   loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
-      { title: "Wholesale Plant Supply for Businesses — Aaradhya rose nursary" },
+      { title: "Wholesale Plant Nursery Pune | Bulk Plant Supplier Maharashtra" },
       {
         name: "description",
         content:
-          "Send a WhatsApp enquiry for bulk plants, seeds and gardening supplies for nurseries, landscapers, hotels and corporates.",
+          "Request wholesale plants, seeds and gardening supplies from Aaradhya Rose Nursery in Talegaon, Pune for nurseries, landscapers and businesses.",
       },
-      { property: "og:title", content: "Wholesale Plant Supply — Aaradhya rose nursary" },
+      { property: "og:title", content: "Wholesale Plant Nursery Pune | Aaradhya Rose Nursery" },
       {
         property: "og:description",
         content: "Business pricing on bulk plants and nursery supplies across India.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absolutePublicUrl("/wholesale") },
+      { name: "twitter:title", content: "Wholesale Plant Nursery Pune" },
+      {
+        name: "twitter:description",
+        content: "Bulk plant and gardening supply enquiries from Talegaon, Pune.",
+      },
     ],
     links: [{ rel: "canonical", href: absolutePublicUrl("/wholesale") }],
   }),

@@ -50,7 +50,7 @@ function SitemapPage() {
     <div>
       <PageHeader
         title="Sitemap"
-        subtitle="Find every important section of Aaradhya rose nursary."
+        subtitle="Find every important section of Aaradhya Rose Nursery."
         trail={[{ label: "Sitemap" }]}
       />
       <section className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">

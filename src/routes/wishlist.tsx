@@ -10,9 +10,9 @@ export const Route = createFileRoute("/wishlist")({
   loader: () => getRetailCatalog(),
   head: () => ({
     meta: [
-      { title: "Wishlist — Aaradhya rose nursary" },
+      { title: "Wishlist | Aaradhya Rose Nursery" },
       { name: "description", content: "Plants and gardening products you have saved for later." },
-      { property: "og:title", content: "Wishlist — Aaradhya rose nursary" },
+      { property: "og:title", content: "Wishlist | Aaradhya Rose Nursery" },
       { property: "og:description", content: "Your saved plants and products." },
       { name: "robots", content: "noindex" },
     ],

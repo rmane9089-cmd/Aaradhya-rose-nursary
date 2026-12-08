@@ -19,7 +19,7 @@ import { Footer } from "@/components/site/Footer";
 import { FloatingActions } from "@/components/site/FloatingActions";
 import { Chatbot } from "@/components/site/Chatbot";
 import { getCatalogSearchIndex } from "@/server/catalog-actions";
-import { brand, contact, heroSlides } from "@/data/catalog";
+import { brand, contact } from "@/data/catalog";
 import { absolutePublicUrl } from "@/lib/seo";
 import logoHorizontal from "@/assets/aaradhya-logo-horizontal.webp";
 
@@ -91,30 +91,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Aaradhya rose nursary — Plants, Seeds & Gardening" },
+      { title: "Aaradhya Rose Nursery | Plants, Seeds & Gardening" },
       {
         name: "description",
         content:
-          "Buy healthy plants, seeds, pots and gardening essentials online. Retail and wholesale nursery supply across India.",
+          "Shop plants, seeds and gardening essentials from Aaradhya Rose Nursery in Talegaon, Pune. Retail and wholesale enquiries are welcome.",
       },
-      { name: "author", content: "Aaradhya rose nursary" },
-      { property: "og:site_name", content: "Aaradhya rose nursary" },
-      { property: "og:title", content: "Aaradhya rose nursary" },
-      { property: "og:description", content: "Retail and wholesale plant nursery in India." },
+      { name: "author", content: brand.name },
+      { property: "og:site_name", content: brand.name },
+      { property: "og:title", content: brand.name },
+      {
+        property: "og:description",
+        content: "Retail and wholesale plant nursery in Talegaon, Pune.",
+      },
       { property: "og:type", content: "website" },
       { property: "og:image", content: absolutePublicUrl(logoHorizontal) },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: absolutePublicUrl(logoHorizontal) },
     ],
     links: [
-      {
-        rel: "preload",
-        as: "image",
-        href: heroSlides[0]!.image,
-        imageSrcSet: `${heroSlides[0]!.mobileImage} 768w, ${heroSlides[0]!.image} 1600w`,
-        imageSizes: "100vw",
-        fetchPriority: "high",
-      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -132,26 +127,60 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
-          "@type": "Organization",
-          name: brand.name,
-          description: "Retail and wholesale plant nursery in India.",
-          url: absolutePublicUrl("/"),
-          logo: absolutePublicUrl(logoHorizontal),
-          email: contact.email,
-          telephone: contact.phone,
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: contact.address,
-            addressCountry: "IN",
-          },
-          contactPoint: {
-            "@type": "ContactPoint",
-            telephone: contact.phone,
-            contactType: "customer service",
-            areaServed: "IN",
-            availableLanguage: ["English", "Hindi", "Marathi"],
-          },
-          sameAs: [contact.instagramHref, contact.facebookHref],
+          "@graph": [
+            {
+              "@type": ["Organization", "LocalBusiness"],
+              "@id": absolutePublicUrl("/#business"),
+              name: brand.name,
+              description:
+                "Retail and wholesale plant nursery serving home gardeners, businesses and landscaping buyers from Talegaon, Pune.",
+              url: absolutePublicUrl("/"),
+              logo: absolutePublicUrl(logoHorizontal),
+              image: absolutePublicUrl(logoHorizontal),
+              foundingDate: "2009",
+              email: contact.email,
+              telephone: contact.phone,
+              openingHoursSpecification: [
+                {
+                  "@type": "OpeningHoursSpecification",
+                  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+                  opens: "09:00",
+                  closes: "17:30",
+                },
+                {
+                  "@type": "OpeningHoursSpecification",
+                  dayOfWeek: "Sunday",
+                  opens: "09:00",
+                  closes: "13:00",
+                },
+              ],
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: "Survey No. 42, Green Belt Road",
+                addressLocality: "Talegaon Dabhade",
+                addressRegion: "Maharashtra",
+                postalCode: "410507",
+                addressCountry: "IN",
+              },
+              areaServed: ["Talegaon Dabhade", "Pune", "Maharashtra", "India"],
+              contactPoint: {
+                "@type": "ContactPoint",
+                telephone: contact.phone,
+                contactType: "customer service",
+                areaServed: "IN",
+                availableLanguage: ["English", "Hindi", "Marathi"],
+              },
+              sameAs: [contact.instagramHref, contact.facebookHref],
+            },
+            {
+              "@type": "WebSite",
+              "@id": absolutePublicUrl("/#website"),
+              url: absolutePublicUrl("/"),
+              name: brand.name,
+              publisher: { "@id": absolutePublicUrl("/#business") },
+              inLanguage: "en-IN",
+            },
+          ],
         }),
       },
     ],

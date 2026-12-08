@@ -83,7 +83,7 @@ export function HeroSlider() {
             <div className="mx-auto flex h-full max-w-7xl flex-col justify-center px-6 sm:px-10 lg:px-8">
               <div className="hero-copy max-w-xl">
                 <span className="inline-block rounded-full bg-accent/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent-foreground">
-                  Aaradhya rose nursary
+                  Aaradhya Rose Nursery
                 </span>
                 {i === 0 ? (
                   <h1 className="mt-4 font-display text-3xl leading-tight text-background sm:text-5xl lg:text-6xl">

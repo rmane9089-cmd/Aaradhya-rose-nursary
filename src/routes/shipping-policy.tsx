@@ -6,9 +6,9 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/shipping-policy")({
   head: () => ({
     meta: [
-      { title: "Shipping Policy — Aaradhya rose nursary" },
+      { title: "Shipping Policy | Aaradhya Rose Nursery" },
       { name: "description", content: "How we pack and deliver plants safely across India." },
-      { property: "og:title", content: "Shipping Policy — Aaradhya rose nursary" },
+      { property: "og:title", content: "Shipping Policy | Aaradhya Rose Nursery" },
       {
         property: "og:description",
         content: "How we pack and deliver plants safely across India.",

@@ -7,17 +7,17 @@ import { absolutePublicUrl } from "@/lib/seo";
 export const Route = createFileRoute("/return-policy")({
   head: () => ({
     meta: [
-      { title: "Return and Refund Policy — Aaradhya rose nursary" },
+      { title: "Return and Refund Policy | Aaradhya Rose Nursery" },
       {
         name: "description",
         content:
-          "Order cancellation, damaged plant replacement and refunds at Aaradhya rose nursary.",
+          "Order cancellation, damaged plant replacement and refunds at Aaradhya Rose Nursery.",
       },
-      { property: "og:title", content: "Return and Refund Policy — Aaradhya rose nursary" },
+      { property: "og:title", content: "Return and Refund Policy | Aaradhya Rose Nursery" },
       {
         property: "og:description",
         content:
-          "Order cancellation, damaged plant replacement and refunds at Aaradhya rose nursary.",
+          "Order cancellation, damaged plant replacement and refunds at Aaradhya Rose Nursery.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absolutePublicUrl("/return-policy") },
