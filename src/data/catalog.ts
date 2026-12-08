@@ -1720,14 +1720,16 @@ export const getCategory = (slug: string) => categoryPages.find((c) => c.slug ==
 export const homeCategories = [
   { title: "Plants", slug: "plants", image: pIndoor },
   { title: "Indoor Plants", slug: "indoor-plants", image: pSnake },
+  { title: "Outdoor Plants", slug: "outdoor-plants", image: pFlowering },
+  { title: "Seasonal Plants", slug: "plants", image: pFlowering },
+  { title: "Bonsai Plants", slug: "bonsai-plants", image: pIndoor },
   { title: "Flower Seeds", slug: "flower-seeds", image: pSeeds },
-  { title: "Vegetable Seeds", slug: "vegetable-seeds", image: pSeeds },
-  { title: "Gardening Tools", slug: "gardening-tools", image: pTools },
-  { title: "Sustainable Living", slug: "sustainable-living", image: pFertilizer },
-  { title: "Gardening Kits", slug: "gardening-kits", image: pKit },
+  { title: "Fruit Seeds", slug: "fruit-seeds", image: pSeeds },
   { title: "Herb Seeds", slug: "herb-seeds", image: pSeeds },
-  { title: "Manures", slug: "organic-manures", image: pFertilizer },
+  { title: "Seasonal Seeds", slug: "seasonal-seeds", image: pSeeds },
   { title: "Pots & Planters", slug: "pots-planters", image: pPots },
+  { title: "Gardening Tools", slug: "gardening-tools", image: pTools },
+  { title: "Cocopeat & Soil", slug: "cocopeat-soil", image: pFertilizer },
 ];
 
 export const megaMenus = {
@@ -1736,14 +1738,7 @@ export const megaMenus = {
     items: [
       "Indoor Plants|indoor-plants",
       "Outdoor Plants|outdoor-plants",
-      "Flowering Plants|flowering-plants",
       "Seasonal Plants|plants",
-      "Air Purifying Plants|air-purifying",
-      "Low Maintenance Plants|low-maintenance",
-      "Vastu Plants|vastu-plants",
-      "Medicinal Plants|medicinal-plants",
-      "Succulents and Cactus|succulents-cactus",
-      "Fruit Plants|fruit-plants",
       "Bonsai Plants|bonsai-plants",
     ],
   },
@@ -1761,11 +1756,7 @@ export const megaMenus = {
     items: [
       "Pots and Planters|pots-planters",
       "Gardening Tools|gardening-tools",
-      "Fertilizers|fertilizers-manures",
-      "Organic Manures|organic-manures",
       "Cocopeat and Soil|cocopeat-soil",
-      "Gardening Kits|gardening-kits",
-      "Plant Care Products|plant-care",
     ],
   },
 };

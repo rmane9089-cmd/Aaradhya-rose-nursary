@@ -13,10 +13,10 @@ export function CategoryStrip() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-6 lg:grid-cols-10">
+      <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-6 lg:grid-cols-12">
         {homeCategories.map((c, index) => (
           <AppLink
-            key={c.slug}
+            key={`${c.slug}-${c.title}`}
             to={`/category/${c.slug}`}
             data-reveal="scale"
             data-reveal-delay={String((index % 4) + 1)}

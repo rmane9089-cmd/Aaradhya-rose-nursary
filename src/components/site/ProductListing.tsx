@@ -70,7 +70,6 @@ export function ProductListing({
   const [filters, setFilters] = useState<Filters>(empty);
   const [sort, setSort] = useState("featured");
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [visible, setVisible] = useState(9);
   const [drawer, setDrawer] = useState(false);
 
   const categories = uniq(products.map((p) => p.category)).sort();
@@ -244,8 +243,7 @@ export function ProductListing({
         <div>
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <p className="text-sm text-muted-foreground">
-              Showing{" "}
-              <strong className="text-foreground">{Math.min(visible, filtered.length)}</strong> of{" "}
+              Showing <strong className="text-foreground">{filtered.length}</strong> of{" "}
               {filtered.length} products
             </p>
             <div className="ml-auto flex items-center gap-2">
@@ -320,7 +318,7 @@ export function ProductListing({
                   : "flex flex-col gap-4",
               )}
             >
-              {filtered.slice(0, visible).map((p) => (
+              {filtered.map((p) => (
                 <div key={p.id} className="min-w-0">
                   <ProductCard product={p} view={view} />
                 </div>
@@ -328,24 +326,12 @@ export function ProductListing({
             </div>
           )}
 
-          {visible < filtered.length ? (
-            <div className="mt-10 text-center">
-              <button
-                type="button"
-                onClick={() => setVisible((v) => v + 9)}
-                className="rounded-full border border-primary/30 bg-card px-7 py-3 text-sm font-medium text-primary hover:bg-secondary"
-              >
-                Load More Products
-              </button>
-            </div>
-          ) : (
-            <p className="mt-10 text-center text-sm text-muted-foreground">
-              You have seen everything here.{" "}
-              <AppLink to="/category/all" className="text-primary hover:underline">
-                Browse all products
-              </AppLink>
-            </p>
-          )}
+          <p className="mt-10 text-center text-sm text-muted-foreground">
+            You have seen everything here.{" "}
+            <AppLink to="/category/all" className="text-primary hover:underline">
+              Browse all products
+            </AppLink>
+          </p>
         </div>
       </div>
 

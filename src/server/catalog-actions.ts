@@ -133,7 +133,7 @@ async function loadRetailCatalog() {
         return !candidate.category_id || Number(candidate.category_id) === Number(row.category_id);
       });
       return {
-        id: String(row.source_id || `DB-${row.id}`),
+        id: String(row.sku || row.source_id || `DB-${row.id}`),
         slug: String(row.slug),
         name:
           (bundledProduct?.galleryLabels?.length ? bundledProduct.name : undefined) ||
