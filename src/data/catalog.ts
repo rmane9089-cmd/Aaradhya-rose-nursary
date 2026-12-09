@@ -1454,7 +1454,7 @@ let legacySeedIndex = 0;
 export const bundledProducts: Product[] = mergeVariantGroups(
   seeds
     .map((seed) => make(seed, seed.id ? -1 : legacySeedIndex++))
-    .filter((product) => !retiredBundledProductSlugs.has(product.slug)),
+    .filter((product) => product.isClientProduct && !retiredBundledProductSlugs.has(product.slug)),
   variantGroups,
 );
 export let products: Product[] = [...bundledProducts];
