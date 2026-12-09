@@ -6,12 +6,20 @@ const placeholder = (input) =>
 const databaseUrl = value("DATABASE_URL");
 try {
   const parsed = new URL(databaseUrl);
-  if (parsed.protocol !== "mysql:" || placeholder(databaseUrl))
+  const localDatabaseHost = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  if (
+    parsed.protocol !== "mysql:" ||
+    !parsed.username ||
+    !parsed.password ||
+    !parsed.pathname.slice(1) ||
+    /replace-me|your-/i.test(databaseUrl)
+  )
     errors.push("DATABASE_URL must be a non-placeholder MySQL URL.");
+  if (!localDatabaseHost && value("DATABASE_SSL") !== "true")
+    errors.push("DATABASE_SSL must be true for a remote production database.");
 } catch {
   errors.push("DATABASE_URL must be a valid MySQL URL.");
 }
-if (value("DATABASE_SSL") !== "true") errors.push("DATABASE_SSL must be true for production.");
 
 const publicHost = value("PUBLIC_APP_URL") || value("VERCEL_PROJECT_PRODUCTION_URL");
 try {
