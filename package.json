@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "build:static": "node scripts/build-static.mjs",
     "build:dev": "vite build --mode development",
     "db:mysql:create": "node --env-file=.env scripts/mysql-create.mjs",
     "db:mysql:migrate": "node --env-file=.env scripts/mysql-migrate.mjs",
@@ -13,6 +14,7 @@
     "db:mysql:import-private-files": "node --env-file=.env scripts/mysql-import-private-files.mjs",
     "db:mysql:status": "node --env-file=.env scripts/mysql-status.mjs",
     "preview": "vite preview",
+    "preview:static": "node scripts/serve-static.mjs",
     "start": "node .output/server/index.mjs",
     "validate:production": "node --env-file=.env scripts/validate-production.mjs",
     "lint": "eslint .",

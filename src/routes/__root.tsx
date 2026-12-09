@@ -209,12 +209,49 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const searchProducts = Route.useLoaderData();
 
+  useEffect(() => {
+    if (import.meta.env.MODE !== "static") return;
+
+    const navigateToPrerenderedPage = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor || anchor.target || anchor.hasAttribute("download")) return;
+
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      window.location.assign(destination.href);
+    };
+
+    document.addEventListener("click", navigateToPrerenderedPage, true);
+    return () => document.removeEventListener("click", navigateToPrerenderedPage, true);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <StoreProvider>
         <div className="flex min-h-screen flex-col pb-12 md:pb-0">
           <AnnouncementBar />
           <Header searchProducts={searchProducts} />
+          {import.meta.env.MODE === "static" ? (
+            <div className="border-b border-accent/30 bg-accent/15 px-4 py-2 text-center text-xs font-medium text-foreground sm:text-sm">
+              Catalogue preview is live. Online accounts and checkout are coming soon; please call
+              or WhatsApp us to order.
+            </div>
+          ) : null}
           <main className="flex-1">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />

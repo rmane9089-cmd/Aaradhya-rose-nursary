@@ -9,7 +9,8 @@ import { bundledProducts as retailProducts } from "@/data/catalog";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- mysql2 parameter and dynamic row boundary */
 
-const databaseUrl = process.env["DATABASE_URL"];
+const databaseUrl =
+  process.env["STATIC_FRONTEND_BUILD"] === "true" ? undefined : process.env["DATABASE_URL"];
 const databaseCaPath = process.env["DATABASE_SSL_CA"];
 const databaseCa = databaseCaPath ? readFileSync(databaseCaPath, "utf8") : undefined;
 export const isDatabaseConfigured = Boolean(databaseUrl);
