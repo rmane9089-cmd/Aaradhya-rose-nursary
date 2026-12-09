@@ -13,11 +13,15 @@
     "db:mysql:import-private-files": "node --env-file=.env scripts/mysql-import-private-files.mjs",
     "db:mysql:status": "node --env-file=.env scripts/mysql-status.mjs",
     "preview": "vite preview",
+    "start": "node .output/server/index.mjs",
     "validate:production": "node --env-file=.env scripts/validate-production.mjs",
     "lint": "eslint .",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "format": "prettier --write ."
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
