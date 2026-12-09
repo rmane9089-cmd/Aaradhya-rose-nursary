@@ -30,7 +30,7 @@ const service = [
 
 export function Footer() {
   return (
-    <footer className="mt-12 bg-leaf-deep text-primary-foreground">
+    <footer className="mt-12 bg-leaf-deep font-footer text-primary-foreground">
       <div className="mx-auto grid max-w-7xl gap-7 px-4 py-8 sm:px-6 lg:grid-cols-5 lg:gap-8 lg:px-8 lg:py-9">
         <div className="lg:col-span-1">
           <div className="w-fit rounded-lg bg-card px-2.5 py-1.5">
@@ -71,7 +71,7 @@ export function Footer() {
           { title: "Customer Service", links: service },
         ].map((col) => (
           <div key={col.title}>
-            <h2 className="font-display text-sm font-semibold text-primary-foreground">
+            <h2 className="font-footer text-sm font-semibold tracking-wide text-primary-foreground">
               {col.title}
             </h2>
             <ul className="mt-2 space-y-0.5 text-xs text-primary-foreground/75">
@@ -90,7 +90,9 @@ export function Footer() {
         ))}
 
         <div>
-          <h2 className="font-display text-sm font-semibold text-primary-foreground">Reach Us</h2>
+          <h2 className="font-footer text-sm font-semibold tracking-wide text-primary-foreground">
+            Reach Us
+          </h2>
           <ul className="mt-2 space-y-2 text-xs leading-5 text-primary-foreground/75">
             <li className="flex gap-2">
               <MapPin size={16} className="mt-0.5 shrink-0" /> {contact.address}
