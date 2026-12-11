@@ -152,8 +152,14 @@ export function ProductCard({
             {product.name}
           </Link>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Stars rating={product.rating} size={13} />
-            <span>({product.reviews})</span>
+            {product.reviews > 0 ? (
+              <>
+                <Stars rating={product.rating} size={13} />
+                <span>({product.reviews})</span>
+              </>
+            ) : (
+              <span>No reviews yet</span>
+            )}
           </div>
           <div className="mt-auto flex flex-wrap items-baseline gap-2">
             <span className="text-xl font-semibold leading-none text-primary sm:text-2xl">
@@ -224,7 +230,13 @@ export function ProductCard({
             />
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Stars rating={product.rating} /> <span>({product.reviews} reviews)</span>
+                {product.reviews > 0 ? (
+                  <>
+                    <Stars rating={product.rating} /> <span>({product.reviews} reviews)</span>
+                  </>
+                ) : (
+                  <span>No reviews yet</span>
+                )}
               </div>
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-2xl font-semibold text-primary">{inr(price)}</span>

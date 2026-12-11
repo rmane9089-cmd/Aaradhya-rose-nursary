@@ -46,6 +46,11 @@ const columns = [
   ["products", "care_instructions", "JSON NULL"],
   ["products", "product_groups", "JSON NULL"],
   ["products", "deleted_at", "DATETIME NULL"],
+  [
+    "products",
+    "updated_at",
+    "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+  ],
 ];
 
 try {

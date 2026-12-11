@@ -25,7 +25,8 @@ try {
     `SELECT table_name,column_name,is_nullable FROM information_schema.columns
      WHERE table_schema=DATABASE() AND (
        (table_name='retail_orders' AND column_name='customer_id') OR
-       (table_name='customer_documents' AND column_name='content')
+       (table_name='customer_documents' AND column_name='content') OR
+       (table_name='products' AND column_name='updated_at')
      )`,
   );
   const retailCustomerColumn = schemaColumns.find(
@@ -38,6 +39,11 @@ try {
       (row.table_name ?? row.TABLE_NAME) === "customer_documents" &&
       (row.column_name ?? row.COLUMN_NAME) === "content",
   );
+  const productUpdatedAtColumn = schemaColumns.find(
+    (row) =>
+      (row.table_name ?? row.TABLE_NAME) === "products" &&
+      (row.column_name ?? row.COLUMN_NAME) === "updated_at",
+  );
   const retailReady =
     tableNames.has("retail_orders") &&
     tableNames.has("retail_order_items") &&
@@ -45,6 +51,7 @@ try {
   const retailAccountReady = tableNames.has("retail_addresses");
   const retailPasswordResetReady = tableNames.has("retail_password_reset_tokens");
   const documentStorageReady = Boolean(documentContentColumn);
+  const productTimestampReady = Boolean(productUpdatedAtColumn);
   const [legacyDocuments] = documentStorageReady
     ? await connection.query("SELECT count(*) count FROM customer_documents WHERE content IS NULL")
     : [[{ count: 0 }]];
@@ -57,6 +64,7 @@ try {
   console.log(
     `Retail password reset schema: ${retailPasswordResetReady ? "ready" : "upgrade required"}`,
   );
+  console.log(`Product timestamp schema: ${productTimestampReady ? "ready" : "upgrade required"}`);
   console.log(`Private document storage: ${documentStorageReady ? "ready" : "upgrade required"}`);
   if (documentStorageReady)
     console.log(`Legacy documents awaiting import: ${Number(legacyDocuments[0]?.count || 0)}`);

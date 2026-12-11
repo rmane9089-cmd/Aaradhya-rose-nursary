@@ -145,8 +145,10 @@ async function loadRetailCatalog() {
         mrp: Math.max(Number(row.mrp || 0), Number(row.retail_price)),
         wholesalePrice: Number(row.wholesale_price),
         moq: Number(row.minimum_quantity),
-        rating: Number(row.rating || 0),
-        reviews: Number(row.review_count || 0),
+        // Older catalogue summary values are not evidence of genuine customer reviews.
+        // Keep them hidden until approved review records become the source of truth.
+        rating: 0,
+        reviews: 0,
         image:
           (usesBundledImages ? bundledProduct?.image : undefined) ||
           gallery[0] ||

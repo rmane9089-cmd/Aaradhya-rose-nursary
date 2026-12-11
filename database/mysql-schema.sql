@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS products (
   rating DECIMAL(2,1) NOT NULL DEFAULT 4.5, review_count INT UNSIGNED NOT NULL DEFAULT 0,
   care_instructions JSON NULL, product_groups JSON NULL, deleted_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id), UNIQUE KEY uq_product_source (source_id), UNIQUE KEY uq_product_slug (slug),
   UNIQUE KEY uq_product_sku (sku), KEY idx_products_category (category_id),
   CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES product_categories(id) ON DELETE SET NULL

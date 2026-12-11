@@ -104,11 +104,31 @@ async function initializeDatabase() {
       "SELECT value FROM system_settings WHERE key_name='catalog_metadata_v2'",
     );
     const populateMetadata = metadataRows.length === 0;
+    const categoryMetadata = new Map<
+      string,
+      { description: string; image: string; sortOrder: number }
+    >();
     for (const product of retailProducts) {
-      await connection.execute("INSERT IGNORE INTO product_categories(name,slug) VALUES (?,?)", [
-        product.category,
-        product.categorySlug,
-      ]);
+      if (categoryMetadata.has(product.categorySlug)) continue;
+      categoryMetadata.set(product.categorySlug, {
+        description: `Shop ${product.category} from our nursery catalogue.`,
+        image: product.image,
+        sortOrder: categoryMetadata.size + 1,
+      });
+    }
+    for (const product of retailProducts) {
+      const category = categoryMetadata.get(product.categorySlug)!;
+      await connection.execute(
+        `INSERT IGNORE INTO product_categories(name,slug,description,image,sort_order)
+         VALUES (?,?,?,?,?)`,
+        [
+          product.category,
+          product.categorySlug,
+          category.description,
+          category.image,
+          category.sortOrder,
+        ],
+      );
       const [categoryRows] = await connection.execute<RowDataPacket[]>(
         "SELECT id FROM product_categories WHERE slug=?",
         [product.categorySlug],

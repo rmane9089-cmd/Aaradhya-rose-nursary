@@ -268,10 +268,16 @@ function ProductPage() {
               </p>
             ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <Stars rating={product.rating} />{" "}
-              <span>
-                {product.rating} · {product.reviews} reviews
-              </span>
+              {product.reviews > 0 ? (
+                <>
+                  <Stars rating={product.rating} />
+                  <span>
+                    {product.rating} · {product.reviews} reviews
+                  </span>
+                </>
+              ) : (
+                <span>No reviews yet</span>
+              )}
               <span>SKU: {product.id}</span>
             </div>
             <div className="mt-4 flex items-baseline gap-3">
@@ -516,7 +522,9 @@ function ProductPage() {
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="rev">
-                <AccordionTrigger>Reviews ({product.reviews})</AccordionTrigger>
+                <AccordionTrigger>
+                  Reviews{product.reviews > 0 ? ` (${product.reviews})` : ""}
+                </AccordionTrigger>
                 <AccordionContent>
                   <p className="text-sm text-muted-foreground">No customer reviews yet.</p>
                 </AccordionContent>
