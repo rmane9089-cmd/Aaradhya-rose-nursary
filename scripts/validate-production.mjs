@@ -58,19 +58,25 @@ try {
 }
 
 const adminEmail = value("ADMIN_EMAIL");
-if (placeholder(adminEmail) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail))
-  errors.push("ADMIN_EMAIL must be a valid non-placeholder email address.");
 const adminPassword = value("ADMIN_PASSWORD");
-if (
-  placeholder(adminPassword) ||
-  adminPassword.length < 12 ||
-  !/[a-z]/.test(adminPassword) ||
-  !/[A-Z]/.test(adminPassword) ||
-  !/[0-9]/.test(adminPassword)
-)
-  errors.push(
-    "ADMIN_PASSWORD must contain at least 12 characters with upper-case, lower-case and numeric characters.",
-  );
+if (adminEmail || adminPassword) {
+  if (!adminEmail || !adminPassword)
+    errors.push("ADMIN_EMAIL and ADMIN_PASSWORD must be configured together.");
+  else {
+    if (placeholder(adminEmail) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail))
+      errors.push("ADMIN_EMAIL must be a valid non-placeholder email address.");
+    if (
+      placeholder(adminPassword) ||
+      adminPassword.length < 16 ||
+      !/[a-z]/.test(adminPassword) ||
+      !/[A-Z]/.test(adminPassword) ||
+      !/[0-9]/.test(adminPassword)
+    )
+      errors.push(
+        "ADMIN_PASSWORD must contain at least 16 characters with upper-case, lower-case and numeric characters.",
+      );
+  }
+}
 if (value("MYSQL_ADMIN_PASSWORD"))
   errors.push("MYSQL_ADMIN_PASSWORD must not be present in the production runtime environment.");
 

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes, scryptSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import mysql, {
   type PoolConnection,
@@ -257,6 +258,34 @@ async function initializeDatabase() {
       await connection.execute(
         "INSERT INTO system_settings(key_name,value) VALUES ('catalog_metadata_v2','complete')",
       );
+    const adminEmail = process.env["ADMIN_EMAIL"]?.trim().toLowerCase();
+    const adminPassword = process.env["ADMIN_PASSWORD"];
+    if (adminEmail || adminPassword) {
+      if (!adminEmail || !adminPassword)
+        throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD must be configured together.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail))
+        throw new Error("ADMIN_EMAIL must be a valid email address.");
+      if (
+        adminPassword.length < 16 ||
+        !/[a-z]/.test(adminPassword) ||
+        !/[A-Z]/.test(adminPassword) ||
+        !/[0-9]/.test(adminPassword)
+      )
+        throw new Error(
+          "ADMIN_PASSWORD must contain at least 16 characters with upper-case, lower-case and numeric characters.",
+        );
+      const [adminRows] = await connection.execute<RowDataPacket[]>(
+        "SELECT count(*) count FROM admin_users",
+      );
+      if (Number(adminRows[0]?.["count"]) === 0) {
+        const salt = randomBytes(16).toString("hex");
+        const passwordHash = `${salt}:${scryptSync(adminPassword, salt, 64).toString("hex")}`;
+        await connection.execute(
+          "INSERT IGNORE INTO admin_users(email,name,password_hash) VALUES (?,?,?)",
+          [adminEmail, "Aaradhya Administrator", passwordHash],
+        );
+      }
+    }
     await connection.commit();
   } catch (error) {
     await connection.rollback();
