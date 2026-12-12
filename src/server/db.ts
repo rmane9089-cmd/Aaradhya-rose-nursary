@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { readFileSync } from "node:fs";
 import mysql, {
   type PoolConnection,
+  type PoolOptions,
   type ResultSetHeader,
   type RowDataPacket,
 } from "mysql2/promise";
@@ -9,18 +10,48 @@ import { bundledProducts as retailProducts } from "@/data/catalog";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- mysql2 parameter and dynamic row boundary */
 
-const databaseUrl =
-  process.env["STATIC_FRONTEND_BUILD"] === "true" ? undefined : process.env["DATABASE_URL"];
+const isStaticFrontendBuild = process.env["STATIC_FRONTEND_BUILD"] === "true";
+const databaseUrl = isStaticFrontendBuild
+  ? undefined
+  : process.env["DATABASE_URL"]?.trim() || undefined;
+const databaseFields = isStaticFrontendBuild
+  ? undefined
+  : {
+      host: process.env["MYSQL_APP_HOST"]?.trim(),
+      port: Number(process.env["MYSQL_APP_PORT"]?.trim() || "3306"),
+      user: process.env["MYSQL_APP_USER"]?.trim(),
+      password: process.env["MYSQL_APP_PASSWORD"],
+      database: process.env["MYSQL_DATABASE"]?.trim(),
+    };
+const hasDatabaseFields = Boolean(
+  databaseFields?.host &&
+  Number.isInteger(databaseFields.port) &&
+  databaseFields.port > 0 &&
+  databaseFields.user &&
+  databaseFields.password &&
+  databaseFields.database,
+);
 const databaseCaPath = process.env["DATABASE_SSL_CA"];
 const databaseCa = databaseCaPath ? readFileSync(databaseCaPath, "utf8") : undefined;
-export const isDatabaseConfigured = Boolean(databaseUrl);
+export const isDatabaseConfigured = Boolean(databaseUrl || hasDatabaseFields);
 
 const databaseConfigurationError = () =>
   new Error("This service is temporarily unavailable. Please try again later.");
 
-const pool = databaseUrl
+const connectionOptions: PoolOptions | null = hasDatabaseFields
+  ? {
+      host: databaseFields!.host!,
+      port: databaseFields!.port,
+      user: databaseFields!.user!,
+      password: databaseFields!.password!,
+      database: databaseFields!.database!,
+    }
+  : databaseUrl
+    ? { uri: databaseUrl }
+    : null;
+const pool = connectionOptions
   ? mysql.createPool({
-      uri: databaseUrl,
+      ...connectionOptions,
       ...(process.env["DATABASE_SSL"] === "true"
         ? { ssl: { rejectUnauthorized: true, ...(databaseCa ? { ca: databaseCa } : {}) } }
         : {}),

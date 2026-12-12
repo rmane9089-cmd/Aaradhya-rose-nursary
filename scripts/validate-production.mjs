@@ -4,21 +4,36 @@ const placeholder = (input) =>
   !input || /replace-me|example\.com|your-|localhost|127\.0\.0\.1/i.test(input);
 
 const databaseUrl = value("DATABASE_URL");
-try {
-  const parsed = new URL(databaseUrl);
-  const localDatabaseHost = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
-  if (
-    parsed.protocol !== "mysql:" ||
-    !parsed.username ||
-    !parsed.password ||
-    !parsed.pathname.slice(1) ||
-    /replace-me|your-/i.test(databaseUrl)
-  )
-    errors.push("DATABASE_URL must be a non-placeholder MySQL URL.");
+const databaseFields = ["MYSQL_APP_HOST", "MYSQL_APP_USER", "MYSQL_APP_PASSWORD", "MYSQL_DATABASE"];
+const configuredDatabaseFields = databaseFields.filter((name) => value(name));
+if (configuredDatabaseFields.length && configuredDatabaseFields.length !== databaseFields.length) {
+  errors.push(
+    "MYSQL_APP_HOST, MYSQL_APP_USER, MYSQL_APP_PASSWORD and MYSQL_DATABASE must all be configured together.",
+  );
+} else if (configuredDatabaseFields.length === databaseFields.length) {
+  const databaseHost = value("MYSQL_APP_HOST");
+  const localDatabaseHost = ["localhost", "127.0.0.1", "[::1]"].includes(databaseHost);
+  if (databaseFields.some((name) => /replace-me|your-/i.test(value(name))))
+    errors.push("MYSQL_APP_* database values must not contain placeholders.");
   if (!localDatabaseHost && value("DATABASE_SSL") !== "true")
     errors.push("DATABASE_SSL must be true for a remote production database.");
-} catch {
-  errors.push("DATABASE_URL must be a valid MySQL URL.");
+} else {
+  try {
+    const parsed = new URL(databaseUrl);
+    const localDatabaseHost = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+    if (
+      parsed.protocol !== "mysql:" ||
+      !parsed.username ||
+      !parsed.password ||
+      !parsed.pathname.slice(1) ||
+      /replace-me|your-/i.test(databaseUrl)
+    )
+      errors.push("DATABASE_URL must be a non-placeholder MySQL URL.");
+    if (!localDatabaseHost && value("DATABASE_SSL") !== "true")
+      errors.push("DATABASE_SSL must be true for a remote production database.");
+  } catch {
+    errors.push("Configure either a valid DATABASE_URL or all MYSQL_APP_* database fields.");
+  }
 }
 
 const publicHost = value("PUBLIC_APP_URL") || value("VERCEL_PROJECT_PRODUCTION_URL");
