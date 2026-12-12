@@ -1446,6 +1446,31 @@ const retiredBundledProductSlugs = new Set([
   "tulsi-plant",
 ]);
 
+// These distinct legacy catalogue products are still valid for sale. They use
+// the bundled category artwork until the nursery uploads product-specific
+// photos from the admin panel. Variant-only and retired records stay excluded.
+const approvedLegacyProductSlugs = new Set([
+  "aloe-vera",
+  "bulk-landscaping-sapling-pack",
+  "lemon-fruit-plant",
+  "bougainvillea-pink",
+  "jasmine-mogra",
+  "coriander-seeds",
+  "marigold-seeds",
+  "microgreen-starter-seeds",
+  "sunflower-seeds",
+  "tomato-seeds-hybrid",
+  "cocopeat-block-5kg",
+  "neem-cake-powder-2kg",
+  "organic-vermicompost-5kg",
+  "gardening-tool-kit-5-piece",
+  "pruning-secateur-pro",
+  "watering-can-5l",
+  "balcony-herb-kit",
+  "kitchen-garden-grow-kit",
+  "microgreens-grow-kit",
+]);
+
 let legacySeedIndex = 0;
 // Keep the build-time catalogue immutable. Route loaders replace `products` with
 // request-specific data for rendering, so using that mutable export as the
@@ -1454,7 +1479,11 @@ let legacySeedIndex = 0;
 export const bundledProducts: Product[] = mergeVariantGroups(
   seeds
     .map((seed) => make(seed, seed.id ? -1 : legacySeedIndex++))
-    .filter((product) => product.isClientProduct && !retiredBundledProductSlugs.has(product.slug)),
+    .filter(
+      (product) =>
+        (product.isClientProduct || approvedLegacyProductSlugs.has(product.slug)) &&
+        !retiredBundledProductSlugs.has(product.slug),
+    ),
   variantGroups,
 );
 export let products: Product[] = [...bundledProducts];
