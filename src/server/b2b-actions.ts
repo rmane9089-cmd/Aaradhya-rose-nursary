@@ -1108,7 +1108,7 @@ const categorySchema = z.object({
     .regex(/^[a-z0-9-]+$/)
     .max(160),
   description: z.string().trim().max(1000),
-  image: z.string().trim().max(2000000),
+  image: z.string().trim().max(7_500_000),
   sortOrder: z.number().int().min(0).max(10000),
   active: z.boolean(),
 });

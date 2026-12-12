@@ -158,7 +158,7 @@ const statusClass = (status: unknown) =>
 
 async function productImagePayload(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
-    throw new Error("Product images must be JPG, PNG or WebP.");
+    throw new Error("Images must be JPG, PNG or WebP.");
   if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} exceeds 5 MB.`);
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -1420,13 +1420,18 @@ function Categories({ rows, refresh }: { rows: Row[]; refresh: () => Promise<voi
     setSaving(true);
     const form = new FormData(event.currentTarget);
     try {
+      const selectedImage = form.get("categoryImage");
+      let image = String(form.get("image") ?? "").trim();
+      if (!image) image = String(form.get("existingImage") ?? "");
+      if (selectedImage instanceof File && selectedImage.size > 0)
+        image = (await productImagePayload(selectedImage)).data;
       await saveCategory({
         data: {
           id: editing?.id ? Number(editing.id) : undefined,
           name: String(form.get("name")),
           slug: String(form.get("slug")),
           description: String(form.get("description")),
-          image: String(form.get("image")),
+          image,
           sortOrder: Number(form.get("sortOrder")),
           active: form.get("active") === "on",
         },
@@ -1473,12 +1478,19 @@ function Categories({ rows, refresh }: { rows: Row[]; refresh: () => Promise<voi
             />
           </label>
           <label className="text-xs">
-            Image path
+            Image URL (optional)
             <input
               name="image"
-              defaultValue={String(editing["image"] ?? "")}
+              type="url"
+              defaultValue={
+                String(editing["image"] ?? "").startsWith("data:")
+                  ? ""
+                  : String(editing["image"] ?? "")
+              }
+              placeholder="https://example.com/category-image.webp"
               className="mt-1 h-10 w-full rounded-md border px-3"
             />
+            <input name="existingImage" type="hidden" value={String(editing["image"] ?? "")} />
           </label>
           <label className="text-xs">
             Sort order
@@ -1490,6 +1502,25 @@ function Categories({ rows, refresh }: { rows: Row[]; refresh: () => Promise<voi
               defaultValue={String(editing["sort_order"] ?? 0)}
               className="mt-1 h-10 w-full rounded-md border px-3"
             />
+          </label>
+          <label className="text-xs sm:col-span-2">
+            Choose category image from phone or computer
+            <input
+              name="categoryImage"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="mt-1 block w-full text-xs file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2"
+            />
+            <span className="mt-1 block text-muted-foreground">
+              JPG, PNG or WebP. Maximum 5 MB. A new image replaces the current image.
+            </span>
+            {editing["image"] ? (
+              <img
+                src={String(editing["image"])}
+                alt="Current category"
+                className="mt-3 h-24 w-24 rounded-md border bg-secondary/40 object-cover"
+              />
+            ) : null}
           </label>
           <label className="text-xs sm:col-span-2">
             Description
