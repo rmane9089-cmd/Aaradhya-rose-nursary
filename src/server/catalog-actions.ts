@@ -47,10 +47,12 @@ const bundledBySlug = new Map(bundledProducts.map((product) => [product.slug, pr
 const isSourceOnlyImage = (path: string) =>
   /^(?:\/src\/|src\/|@\/|\.\.?\/src\/)/i.test(path.trim());
 const retiredProductSlugs = new Set([
+  "bulk-landscaping-sapling-pack",
   "ceramic-planter-ivory",
   "terracotta-pot-set-of-4",
   "self-watering-planter",
   "hibiscus-plant",
+  "lemon-fruit-plant",
   "rose-plant-desi-red",
   "tulsi-plant",
   "anthurium-orange-5-inch-pot",

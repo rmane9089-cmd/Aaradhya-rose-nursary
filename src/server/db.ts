@@ -277,6 +277,9 @@ async function initializeDatabase() {
         }
       }
     }
+    await connection.execute(
+      "UPDATE products SET active=0 WHERE slug IN ('bulk-landscaping-sapling-pack','lemon-fruit-plant')",
+    );
     if (populateMetadata)
       await connection.execute(
         "INSERT INTO system_settings(key_name,value) VALUES ('catalog_metadata_v2','complete')",

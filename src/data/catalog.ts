@@ -1441,7 +1441,9 @@ const variantGroups: VariantGroup[] = [
 ];
 
 const retiredBundledProductSlugs = new Set([
+  "bulk-landscaping-sapling-pack",
   "hibiscus-plant",
+  "lemon-fruit-plant",
   "rose-plant-desi-red",
   "tulsi-plant",
 ]);
@@ -1451,8 +1453,6 @@ const retiredBundledProductSlugs = new Set([
 // photos from the admin panel. Variant-only and retired records stay excluded.
 const approvedLegacyProductSlugs = new Set([
   "aloe-vera",
-  "bulk-landscaping-sapling-pack",
-  "lemon-fruit-plant",
   "bougainvillea-pink",
   "jasmine-mogra",
   "coriander-seeds",
