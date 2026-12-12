@@ -129,6 +129,29 @@ async function initializeDatabase() {
   await pool.execute(
     "INSERT IGNORE INTO system_settings(key_name,value) VALUES ('gst_rate','18'),('delivery_charges','0')",
   );
+  const [paymentMethodRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT COLUMN_TYPE column_type FROM information_schema.columns
+     WHERE table_schema=DATABASE() AND table_name='retail_orders' AND column_name='payment_method'`,
+  );
+  if (
+    paymentMethodRows.length > 0 &&
+    !String(paymentMethodRows[0]?.["column_type"] || "").includes("razorpay")
+  )
+    await pool.execute(
+      "ALTER TABLE retail_orders MODIFY payment_method ENUM('upi','razorpay','cod') NOT NULL",
+    );
+  await pool.execute(`CREATE TABLE IF NOT EXISTS retail_payment_transactions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, retail_order_id BIGINT UNSIGNED NOT NULL,
+    provider VARCHAR(40) NOT NULL, provider_order_id VARCHAR(100) NOT NULL,
+    provider_payment_id VARCHAR(100) NULL, amount DECIMAL(12,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'INR', status VARCHAR(40) NOT NULL DEFAULT 'created',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_payment_provider_order (provider,provider_order_id),
+    UNIQUE KEY uq_payment_provider_payment (provider,provider_payment_id),
+    KEY idx_payment_retail_order (retail_order_id),
+    CONSTRAINT fk_payment_retail_order FOREIGN KEY (retail_order_id) REFERENCES retail_orders(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();

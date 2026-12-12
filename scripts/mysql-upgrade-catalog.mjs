@@ -82,7 +82,7 @@ try {
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NULL,
     order_number VARCHAR(80) NOT NULL,
     status ENUM('payment_pending','placed','confirmed','packed','shipped','delivered','cancelled') NOT NULL DEFAULT 'placed',
-    payment_method ENUM('upi','cod') NOT NULL,
+    payment_method ENUM('upi','razorpay','cod') NOT NULL,
     payment_status ENUM('pending','paid','cod','failed','refunded') NOT NULL DEFAULT 'pending',
     shipping_method ENUM('standard','express') NOT NULL DEFAULT 'standard',
     full_name VARCHAR(120) NOT NULL, mobile VARCHAR(20) NOT NULL, email VARCHAR(190) NOT NULL,
@@ -97,6 +97,9 @@ try {
     CONSTRAINT fk_retail_order_customer FOREIGN KEY (customer_id) REFERENCES retail_customers(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
   await connection.query("ALTER TABLE retail_orders MODIFY customer_id BIGINT UNSIGNED NULL");
+  await connection.query(
+    "ALTER TABLE retail_orders MODIFY payment_method ENUM('upi','razorpay','cod') NOT NULL",
+  );
   await connection.query(`CREATE TABLE IF NOT EXISTS retail_order_items (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, order_id BIGINT UNSIGNED NOT NULL,
     product_id BIGINT UNSIGNED NOT NULL, product_name VARCHAR(190) NOT NULL,
@@ -107,6 +110,18 @@ try {
     PRIMARY KEY (id), KEY idx_retail_items_order (order_id), KEY idx_retail_items_product (product_id),
     CONSTRAINT fk_retail_item_order FOREIGN KEY (order_id) REFERENCES retail_orders(id) ON DELETE CASCADE,
     CONSTRAINT fk_retail_item_product FOREIGN KEY (product_id) REFERENCES products(id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  await connection.query(`CREATE TABLE IF NOT EXISTS retail_payment_transactions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, retail_order_id BIGINT UNSIGNED NOT NULL,
+    provider VARCHAR(40) NOT NULL, provider_order_id VARCHAR(100) NOT NULL,
+    provider_payment_id VARCHAR(100) NULL, amount DECIMAL(12,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'INR', status VARCHAR(40) NOT NULL DEFAULT 'created',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_payment_provider_order (provider,provider_order_id),
+    UNIQUE KEY uq_payment_provider_payment (provider,provider_payment_id),
+    KEY idx_payment_retail_order (retail_order_id),
+    CONSTRAINT fk_payment_retail_order FOREIGN KEY (retail_order_id) REFERENCES retail_orders(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
   await connection.query(`CREATE TABLE IF NOT EXISTS retail_addresses (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, customer_id BIGINT UNSIGNED NOT NULL,

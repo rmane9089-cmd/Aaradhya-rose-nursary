@@ -7,6 +7,7 @@ import {
   createRetailOrder,
   getCheckoutConfiguration,
   getRetailSession,
+  verifyRetailRazorpayPayment,
 } from "@/server/retail-actions";
 import { getRetailCatalog } from "@/server/catalog-actions";
 import { replaceCatalogData } from "@/data/catalog";
@@ -36,10 +37,50 @@ export const Route = createFileRoute("/checkout")({
 });
 
 type OrderResult = {
+  orderId: number;
   orderNumber: string;
   grandTotal: number;
   status: string;
+  paymentMethod: "upi" | "razorpay" | "cod";
   upiUrl: string | null;
+  razorpay?: {
+    keyId: string;
+    orderId: string;
+    amount: number;
+    currency: string;
+    customer: { name: string; email: string; mobile: string };
+  };
+};
+
+type RazorpaySuccess = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayCheckout = { open: () => void };
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckout;
+  }
+}
+
+let razorpayScriptPromise: Promise<void> | null = null;
+const loadRazorpayCheckout = () => {
+  if (typeof window === "undefined")
+    return Promise.reject(new Error("Payment requires a browser."));
+  if (window.Razorpay) return Promise.resolve();
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+  razorpayScriptPromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Could not load secure payment checkout."));
+    document.head.appendChild(script);
+  });
+  return razorpayScriptPromise;
 };
 
 function Checkout() {
@@ -48,18 +89,78 @@ function Checkout() {
   replaceCatalogData(catalog.products, catalog.categories);
   const { subtotal, plantOfferDiscount, cart, clearCart } = useStore();
   const [shippingMethod, setShippingMethod] = useState<"standard" | "express">("standard");
-  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cod">(
-    config.upiAvailable ? "upi" : "cod",
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "razorpay" | "cod">(
+    config.razorpayAvailable ? "razorpay" : config.upiAvailable ? "upi" : "cod",
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [order, setOrder] = useState<OrderResult | null>(null);
+  const [pendingPayment, setPendingPayment] = useState<OrderResult | null>(null);
   const adjustedSubtotal = subtotal - plantOfferDiscount;
   const shipping = shippingMethod === "express" ? 149 : adjustedSubtotal >= 999 ? 0 : 79;
 
+  const openRazorpay = async (result: OrderResult) => {
+    if (!result.razorpay) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await loadRazorpayCheckout();
+      if (!window.Razorpay) throw new Error("Secure payment checkout is unavailable.");
+      const checkout = new window.Razorpay({
+        key: result.razorpay.keyId,
+        amount: result.razorpay.amount,
+        currency: result.razorpay.currency,
+        name: "Aaradhya Rose Nursery",
+        description: `Order ${result.orderNumber}`,
+        order_id: result.razorpay.orderId,
+        prefill: {
+          name: result.razorpay.customer.name,
+          email: result.razorpay.customer.email,
+          contact: result.razorpay.customer.mobile,
+        },
+        theme: { color: "#166534" },
+        modal: {
+          ondismiss: () =>
+            setError(
+              `Payment was not completed. Order ${result.orderNumber} is waiting for payment.`,
+            ),
+        },
+        handler: async (response: RazorpaySuccess) => {
+          setSubmitting(true);
+          try {
+            await verifyRetailRazorpayPayment({
+              data: {
+                localOrderId: result.orderId,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              },
+            });
+            setOrder({ ...result, status: "placed" });
+            setPendingPayment(null);
+            clearCart();
+          } catch (caught) {
+            setError(
+              caught instanceof Error
+                ? caught.message
+                : "Payment was received but could not be verified. Contact the nursery.",
+            );
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+      checkout.open();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not open secure payment.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!cart.length || submitting) return;
+    if (!cart.length || submitting || pendingPayment) return;
     setSubmitting(true);
     setError("");
     const form = new FormData(event.currentTarget);
@@ -85,8 +186,14 @@ function Checkout() {
           })),
         },
       });
-      setOrder(result as OrderResult);
-      clearCart();
+      const createdOrder = result as OrderResult;
+      if (createdOrder.razorpay) {
+        setPendingPayment(createdOrder);
+        await openRazorpay(createdOrder);
+      } else {
+        setOrder(createdOrder);
+        clearCart();
+      }
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Could not place the order. Please retry.",
@@ -121,6 +228,10 @@ function Checkout() {
                   Pay {inr(order.grandTotal)} with UPI
                 </a>
               </>
+            ) : order.paymentMethod === "razorpay" ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Payment confirmed. The nursery team will prepare your order for dispatch.
+              </p>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
                 Cash on Delivery selected. The nursery team will confirm your order before dispatch.
@@ -275,6 +386,24 @@ function Checkout() {
           <section className="rounded-2xl border border-border bg-card p-6">
             <h2 className="font-display text-lg">Payment Method</h2>
             <label
+              className={`mt-3 flex min-h-11 items-start gap-3 rounded-xl border border-border p-3 text-sm ${config.razorpayAvailable ? "" : "opacity-60"}`}
+            >
+              <input
+                type="radio"
+                name="pay"
+                checked={paymentMethod === "razorpay"}
+                disabled={!config.razorpayAvailable}
+                onChange={() => setPaymentMethod("razorpay")}
+                className="mt-0.5 accent-[var(--primary)]"
+              />
+              <span>
+                Online payment via Razorpay
+                <span className="block text-xs text-muted-foreground">
+                  UPI, cards, netbanking and supported wallets
+                </span>
+              </span>
+            </label>
+            <label
               className={`mt-3 flex min-h-11 items-start gap-3 rounded-xl border border-border p-3 text-sm ${config.upiAvailable ? "" : "opacity-60"}`}
             >
               <input
@@ -311,6 +440,23 @@ function Checkout() {
               {error}
             </p>
           ) : null}
+          {pendingPayment ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+              <p>
+                Order <strong>{pendingPayment.orderNumber}</strong> is waiting for payment.
+              </p>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void openRazorpay(pendingPayment)}
+                className="mt-3 rounded-full bg-primary px-5 py-2.5 font-medium text-primary-foreground disabled:opacity-60"
+              >
+                {submitting
+                  ? "Opening payment…"
+                  : `Retry payment — ${inr(pendingPayment.grandTotal)}`}
+              </button>
+            </div>
+          ) : null}
           {!config.orderSchemaReady ? (
             <p
               role="status"
@@ -321,14 +467,18 @@ function Checkout() {
           ) : null}
           <button
             type="submit"
-            disabled={!cart.length || submitting || !config.orderSchemaReady}
+            disabled={
+              !cart.length || submitting || Boolean(pendingPayment) || !config.orderSchemaReady
+            }
             className="min-h-12 w-full rounded-full bg-primary px-8 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
-            {submitting
-              ? "Placing order…"
-              : cart.length
-                ? `Place order — ${inr(adjustedSubtotal + shipping)}`
-                : "Your cart is empty"}
+            {pendingPayment
+              ? "Complete the pending payment above"
+              : submitting
+                ? "Placing order…"
+                : cart.length
+                  ? `Place order — ${inr(adjustedSubtotal + shipping)}`
+                  : "Your cart is empty"}
           </button>
         </form>
         <aside className="h-fit rounded-2xl border border-border bg-card p-5">

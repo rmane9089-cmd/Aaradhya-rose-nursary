@@ -16,6 +16,14 @@ import {
   verifyPassword,
 } from "./auth";
 import { getPublicAppUrl } from "./runtime-config";
+import {
+  captureRazorpayPayment,
+  createRazorpayOrder,
+  getRazorpayKeyId,
+  getRazorpayPayment,
+  isRazorpayConfigured,
+  verifyRazorpaySignature,
+} from "./razorpay";
 
 type RetailSessionUser = {
   id: number;
@@ -463,6 +471,7 @@ export const getCheckoutConfiguration = createServerFn({ method: "GET" }).handle
       : null;
   return {
     upiAvailable: Boolean(process.env["UPI_ID"]?.trim()),
+    razorpayAvailable: isRazorpayConfigured(),
     orderSchemaReady: await retailOrderSchemaReady(),
     defaultAddress,
   };
@@ -521,7 +530,7 @@ const orderSchema = z.object({
     .regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit PIN code."),
   notes: z.string().trim().max(1000).optional().default(""),
   shippingMethod: z.enum(["standard", "express"]),
-  paymentMethod: z.enum(["upi", "cod"]),
+  paymentMethod: z.enum(["upi", "razorpay", "cod"]),
   lines: z
     .array(
       z.object({
@@ -572,6 +581,8 @@ export const createRetailOrder = createServerFn({ method: "POST" })
     const upiId = process.env["UPI_ID"]?.trim();
     if (data.paymentMethod === "upi" && !upiId)
       throw new Error("UPI is temporarily unavailable. Please choose Cash on Delivery.");
+    if (data.paymentMethod === "razorpay" && !isRazorpayConfigured())
+      throw new Error("Online payment is temporarily unavailable. Please choose Cash on Delivery.");
 
     if (customerId === null) {
       const recentGuestOrders = await db
@@ -585,7 +596,7 @@ export const createRetailOrder = createServerFn({ method: "POST" })
         throw new Error("Too many recent orders for these details. Please contact the nursery.");
     }
 
-    return db.transaction(async () => {
+    const localOrder = await db.transaction(async () => {
       const uniqueSlugs = [...new Set(data.lines.map((line) => line.slug))];
       const placeholders = uniqueSlugs.map(() => "?").join(",");
       const products = await db
@@ -674,8 +685,9 @@ export const createRetailOrder = createServerFn({ method: "POST" })
         data.shippingMethod === "express" ? 149 : discountedSubtotal >= 999 ? 0 : 79;
       const grandTotal = roundMoney(discountedSubtotal + shippingTotal);
       const orderNumber = `AR-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomBytes(4).toString("hex").toUpperCase()}`;
-      const status = data.paymentMethod === "upi" ? "payment_pending" : "placed";
-      const paymentStatus = data.paymentMethod === "upi" ? "pending" : "cod";
+      const isPrepaid = data.paymentMethod === "upi" || data.paymentMethod === "razorpay";
+      const status = isPrepaid ? "payment_pending" : "placed";
+      const paymentStatus = isPrepaid ? "pending" : "cod";
       const result = await db
         .prepare(
           `INSERT INTO retail_orders(customer_id,order_number,status,payment_method,payment_status,
@@ -738,6 +750,149 @@ export const createRetailOrder = createServerFn({ method: "POST" })
         data.paymentMethod === "upi" && upiId
           ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent("Aaradhya Rose Nursery")}&am=${grandTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent(orderNumber)}`
           : null;
-      return { ok: true, orderId: result.lastInsertRowid, orderNumber, grandTotal, status, upiUrl };
+      return {
+        ok: true,
+        orderId: Number(result.lastInsertRowid),
+        orderNumber,
+        grandTotal,
+        status,
+        paymentMethod: data.paymentMethod,
+        upiUrl,
+      };
     })();
+
+    if (data.paymentMethod !== "razorpay") return localOrder;
+
+    try {
+      const amountPaise = Math.round(localOrder.grandTotal * 100);
+      const providerOrder = await createRazorpayOrder({
+        amountPaise,
+        receipt: localOrder.orderNumber,
+        localOrderId: localOrder.orderId,
+      });
+      if (
+        providerOrder.amount !== amountPaise ||
+        providerOrder.currency !== "INR" ||
+        providerOrder.receipt !== localOrder.orderNumber
+      )
+        throw new Error("The payment provider returned an invalid order.");
+      await db
+        .prepare(
+          `INSERT INTO retail_payment_transactions
+           (retail_order_id,provider,provider_order_id,amount,currency,status)
+           VALUES (?,'razorpay',?,?,?,'created')`,
+        )
+        .run(localOrder.orderId, providerOrder.id, localOrder.grandTotal, providerOrder.currency);
+      return {
+        ...localOrder,
+        razorpay: {
+          keyId: getRazorpayKeyId(),
+          orderId: providerOrder.id,
+          amount: providerOrder.amount,
+          currency: providerOrder.currency,
+          customer: { name: data.fullName, email: data.email, mobile: data.mobile },
+        },
+      };
+    } catch (error) {
+      await db.transaction(async () => {
+        await db
+          .prepare(
+            `UPDATE products p JOIN retail_order_items i ON i.product_id=p.id
+             SET p.stock=p.stock+i.quantity WHERE i.order_id=?`,
+          )
+          .run(localOrder.orderId);
+        await db
+          .prepare(
+            `UPDATE retail_orders SET status='cancelled',payment_status='failed'
+             WHERE id=? AND status='payment_pending' AND payment_status='pending'`,
+          )
+          .run(localOrder.orderId);
+      })();
+      throw error;
+    }
+  });
+
+const razorpayVerificationSchema = z.object({
+  localOrderId: z.number().int().positive(),
+  razorpayOrderId: z.string().trim().min(6).max(100),
+  razorpayPaymentId: z.string().trim().min(6).max(100),
+  razorpaySignature: z
+    .string()
+    .trim()
+    .regex(/^[a-fA-F0-9]{64}$/),
+});
+
+export const verifyRetailRazorpayPayment = createServerFn({ method: "POST" })
+  .validator(razorpayVerificationSchema)
+  .handler(async ({ data }) => {
+    await enforceRequestRateLimit("razorpay-verify", data.razorpayPaymentId, {
+      source: 30,
+      subject: 8,
+      combination: 6,
+      windowMinutes: 15,
+    });
+    if (
+      !verifyRazorpaySignature({
+        orderId: data.razorpayOrderId,
+        paymentId: data.razorpayPaymentId,
+        signature: data.razorpaySignature,
+      })
+    )
+      throw new Error("Payment verification failed. Please contact the nursery before retrying.");
+
+    const paymentRow = await db
+      .prepare(
+        `SELECT p.id,p.retail_order_id,p.provider_order_id,p.amount,p.currency,p.status,
+                o.order_number,o.payment_status
+         FROM retail_payment_transactions p JOIN retail_orders o ON o.id=p.retail_order_id
+         WHERE p.provider='razorpay' AND p.retail_order_id=? AND p.provider_order_id=? LIMIT 1`,
+      )
+      .get<{
+        id: number;
+        retail_order_id: number;
+        provider_order_id: string;
+        amount: number;
+        currency: string;
+        status: string;
+        order_number: string;
+        payment_status: string;
+      }>(data.localOrderId, data.razorpayOrderId);
+    if (!paymentRow) throw new Error("Payment order was not found.");
+    if (paymentRow.payment_status === "paid")
+      return { ok: true, orderNumber: paymentRow.order_number, status: "placed" };
+
+    const amountPaise = Math.round(Number(paymentRow.amount) * 100);
+    let providerPayment = await getRazorpayPayment(data.razorpayPaymentId);
+    if (
+      providerPayment.order_id !== paymentRow.provider_order_id ||
+      providerPayment.amount !== amountPaise ||
+      providerPayment.currency !== paymentRow.currency
+    )
+      throw new Error("Payment details do not match this order.");
+    if (providerPayment.status === "authorized")
+      providerPayment = await captureRazorpayPayment(data.razorpayPaymentId, amountPaise);
+    if (providerPayment.status !== "captured")
+      throw new Error("Payment has not been captured. Please retry or contact the nursery.");
+
+    await db.transaction(async () => {
+      await db
+        .prepare(
+          `UPDATE retail_payment_transactions
+           SET provider_payment_id=?,status='captured',updated_at=CURRENT_TIMESTAMP
+           WHERE id=? AND provider_payment_id IS NULL`,
+        )
+        .run(data.razorpayPaymentId, paymentRow.id);
+      await db
+        .prepare(
+          `UPDATE retail_orders SET status='placed',payment_status='paid',updated_at=CURRENT_TIMESTAMP
+           WHERE id=? AND payment_status='pending'`,
+        )
+        .run(paymentRow.retail_order_id);
+      await db
+        .prepare(
+          "INSERT INTO notifications(type,message,entity_type,entity_id) VALUES ('payment_received',?,'retail_order',?)",
+        )
+        .run(`Payment received for ${paymentRow.order_number}`, paymentRow.retail_order_id);
+    })();
+    return { ok: true, orderNumber: paymentRow.order_number, status: "placed" };
   });
